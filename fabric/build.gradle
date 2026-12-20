@@ -32,6 +32,10 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
+    maven {
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
 }
 
 loom {
@@ -63,14 +67,14 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     // Forge Config API Port is a mod of its own: players install it next to Earth Platform (Modrinth and CurseForge
     // list it as a required dependency, so launchers fetch it). It is never nested in the jar.
-    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"
+    modImplementation "curse.maven:forge-config-api-port-547434:8292030"
 
     // NeoForge's classpath carries these annotations; vanilla Fabric does not.
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
     // Compile-only integration points for the current 26.2 Fabric rendering stack.
     modCompileOnly "maven.modrinth:YL57xq9U:gxZWWnKH" // Iris 1.11.4+26.2-fabric
-    modCompileOnly "maven.modrinth:AANobbMI:xJZxADzI" // Sodium 0.9.2 for 26.2
+    modCompileOnly "maven.modrinth:AANobbMI:ptevCkYt" // Sodium 0.9.4 for 26.2
 }
 
 processResources {

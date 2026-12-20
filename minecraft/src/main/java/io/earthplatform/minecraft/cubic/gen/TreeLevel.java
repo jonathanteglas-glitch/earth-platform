@@ -134,7 +134,7 @@ final class TreeLevel implements WorldGenLevel {
         @Override protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator> codec() { throw new UnsupportedOperationException("tree level"); }
         @Override public void applyCarvers(net.minecraft.server.level.WorldGenRegion region, long seed, net.minecraft.world.level.levelgen.RandomState random,
                                            BiomeManager biomes, net.minecraft.world.level.StructureManager structures, ChunkAccess chunk,
-                                           net.minecraft.world.level.levelgen.GenerationStep.Carving step) {}
+                                           /* carving stage is implicit in 26.2 */) {}
         @Override public void buildSurface(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.level.StructureManager structures,
                                            net.minecraft.world.level.levelgen.RandomState random, ChunkAccess chunk) {}
         @Override public void spawnOriginalMobs(net.minecraft.server.level.WorldGenRegion region) {}

@@ -1537,7 +1537,7 @@ final class VanillaStructures {
         for (CompoundTag tag : world.entities) {
             ListTag pos = tag.getListOrEmpty("Pos");
             if (pos.size() != 3) continue;
-            int x = (int) Math.floor(pos.getDouble(0)), y = (int) Math.floor(pos.getDouble(1)), z = (int) Math.floor(pos.getDouble(2));
+            int x = (int) Math.floor(pos.getDoubleOr(0, 0.0)), y = (int) Math.floor(pos.getDoubleOr(1, 0.0)), z = (int) Math.floor(pos.getDoubleOr(2, 0.0));
             if (!CubeWorld.inRange(y)) continue;
             long cube = SectionPos.asLong(x >> 4, y >> 4, z >> 4);
             allCubes.add(cube);

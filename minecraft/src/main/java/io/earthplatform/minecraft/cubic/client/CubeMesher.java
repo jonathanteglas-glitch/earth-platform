@@ -1,6 +1,7 @@
 package io.earthplatform.minecraft.cubic.client;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DrawMode;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -271,7 +272,7 @@ final class CubeMesher {
             BlockState state = field.states[CubeLight.index(x + 16, y + 16, z + 16)];
             if (state.isAir()) continue;
             pos.set(x0 + x, y0 + y, z0 + z);
-            if (state.isSolidRender(view, pos)) { graph.setOpaque(pos); any = true; }
+            if (state.isSolidRender()) { graph.setOpaque(pos); any = true; }
         }
         return any ? CubeCaves.of(graph.resolve()) : CubeCaves.OPEN;
     }
@@ -324,18 +325,14 @@ final class CubeMesher {
             java.nio.ByteBuffer va = a.mesh.vertexBuffer(), vb = b.mesh.vertexBuffer();
             VertexFormat format = a.mesh.drawState().format();
             int size = format.getVertexSize(), vertices = a.mesh.drawState().vertexCount();
-            boolean skipNormals = !normals && format != DefaultVertexFormat.BLOCK;
-            for (int vertex = 0; vertex < vertices; vertex++) {
-                for (com.mojang.blaze3d.vertex.VertexFormatElement element : format.getElements()) {
-                    if (skipNormals && element == com.mojang.blaze3d.vertex.VertexFormatElement.NORMAL) continue;
-                    int from = vertex * size + format.getOffset(element);
-                    for (int k = from; k < from + element.byteSize(); k++) {
-                        if (va.get(k) == vb.get(k)) continue;
-                        StringBuilder bytes = new StringBuilder();
-                        for (int j = vertex * size; j < (vertex + 1) * size; j++) bytes.append(String.format(" %02x/%02x", va.get(j), vb.get(j)));
-                        return "layer " + a.index + " vertices, first at byte " + k + " (vertex " + vertex + " of " + vertices + ", " + element + "):" + bytes;
-                    }
-                }
+            int vertexBytes = Math.min(va.limit(), vb.limit());
+            for (int k = 0; k < vertexBytes; k++) {
+                if (va.get(k) == vb.get(k)) continue;
+                int vertex = size <= 0 ? 0 : k / size;
+                StringBuilder bytes = new StringBuilder();
+                int start = vertex * size, end = Math.min(start + size, vertexBytes);
+                for (int j = start; j < end; j++) bytes.append(String.format(" %02x/%02x", va.get(j), vb.get(j)));
+                return "layer " + a.index + " vertices, first at byte " + k + " (vertex " + vertex + "):" + bytes;
             }
             if (!java.util.Objects.equals(a.mesh.indexBuffer(), b.mesh.indexBuffer())) return "layer " + a.index + " indices";
         }
@@ -503,7 +500,7 @@ final class CubeMesher {
     /** Whether vanilla's face check hides all six faces of the block, as the model pass asks it. */
     private static boolean buried(BlockState state, View view, BlockPos pos, BlockPos.MutableBlockPos near) {
         for (Direction face : FACES) {
-            if (Block.shouldRenderFace(state, view, pos, face, near.setWithOffset(pos, face))) return false;
+            if (Block.shouldRenderFace(state, view.getBlockState(near.setWithOffset(pos, face)), face)) return false;
         }
         return true;
     }
@@ -516,7 +513,7 @@ final class CubeMesher {
         if (builders[layer] == null) {
             ByteBufferBuilder buf = allocate.apply(layer);
             try {
-                builders[layer] = new BufferBuilder(buf, VertexFormat.Mode.QUADS, LAYERS.get(layer).vertexFormat());
+                builders[layer] = new BufferBuilder(buf, DrawMode.QUADS, LAYERS.get(layer).vertexFormat());
                 memory[layer] = buf;
             } catch (Throwable failure) {
                 buf.close();
@@ -555,9 +552,9 @@ final class CubeMesher {
         @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
         @Override @Nullable public BlockEntity getBlockEntity(BlockPos pos) { return s.blockEntities.get(pos); }
         @Override public int getHeight() { return CubeWorld.MAX_Y - CubeWorld.MIN_Y + 1; }
-        @Override public int getMinBuildHeight() { return CubeWorld.MIN_Y; }
+        public int getMinBuildHeight() { return CubeWorld.MIN_Y; }
 
-        @Override public float getShade(Direction direction, boolean shade) {
+        public float getShade(Direction direction, boolean shade) {
             boolean flat = s.constantAmbient;
             if (!shade) return flat ? 0.9F : 1.0F;
             return switch (direction) {
@@ -569,6 +566,7 @@ final class CubeMesher {
         }
 
         @Override public LevelLightEngine getLightEngine() { return Minecraft.getInstance().level.getLightEngine(); }
+        @Override public boolean cardinalLighting() { return true; }
 
         @Override public int getBrightness(LightLayer layer, BlockPos pos) {
             int i = at(pos);

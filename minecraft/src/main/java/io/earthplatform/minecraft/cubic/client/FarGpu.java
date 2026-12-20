@@ -1,6 +1,7 @@
 package io.earthplatform.minecraft.cubic.client;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.opengl.GlTextureView;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.cubic.far.Far;
@@ -14,7 +15,6 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.texture.GlTextureView;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -619,7 +619,7 @@ final class FarGpu {
         if (program.uFogColor >= 0) GL20C.glUniform4f(program.uFogColor, fog[0], fog[1], fog[2], fog[3]);
         if (!packMode && (program.uSun >= 0 || program.uHaze >= 0)) {
             net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
-            float angle = level == null ? 0.0F : level.getSunAngle(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            float angle = level == null ? 0.0F : (float) (level.getTimeOfDay(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) * Math.PI * 2.0);
             // Active directional light (sun by day, moon by night) in xyz (y >= 0), and signed sun elevation cos(angle) in w.
             float sx = -(float) Math.sin(angle), sy = (float) Math.cos(angle);
             float lx = sy < 0.0F ? -sx : sx, ly = Math.abs(sy), lz = 0.30F;

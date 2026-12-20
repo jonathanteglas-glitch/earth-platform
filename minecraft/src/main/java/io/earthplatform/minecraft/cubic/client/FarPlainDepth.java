@@ -275,11 +275,7 @@ final class FarPlainDepth {
         Minecraft mc = Minecraft.getInstance();
         var main = mc == null ? null : mc.gameRenderer.mainRenderTarget();
         int colour, targetWidth, targetHeight;
-        boolean fastMain = main != null && drawnFrom == main.frameBufferId && drawnFrom == cachedMainFbo
-                && main.getColorTextureId() == cachedMainColour && cachedMainColour > 0
-                && main.getDepthTextureId() == cachedMainDepth && cachedMainDepth > 0
-                && main.width == cachedMainWidth && main.height == cachedMainHeight
-                && cachedMainDepthFormat != 0;
+        boolean fastMain = false;
         if (fastMain) {
             colour = cachedMainColour;
             targetWidth = cachedMainWidth;
@@ -301,17 +297,7 @@ final class FarPlainDepth {
             targetHeight = size[1];
             // The game's blocks, which far terrain tests itself against (see FarShaders#BEHIND_BLOCKS) and is merged with at the end.
             if (!FarBlockDepth.copyVerified(drawnFrom, targetWidth, targetHeight)) return false;
-            if (main != null && drawnFrom == main.frameBufferId
-                    && colour == main.getColorTextureId() && colour > 0
-                    && main.getDepthTextureId() > 0
-                    && targetWidth == main.width && targetHeight == main.height) {
-                cachedMainFbo = drawnFrom;
-                cachedMainColour = colour;
-                cachedMainDepth = main.getDepthTextureId();
-                cachedMainWidth = targetWidth;
-                cachedMainHeight = targetHeight;
-                cachedMainDepthFormat = FarBlockDepth.lastSourceFormat();
-            }
+            // The old framebuffer-id cache was removed with RenderTarget's OpenGL accessors in 26.2.
         }
         game.set(projection);
         far.set(remade);

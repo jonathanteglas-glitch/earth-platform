@@ -17,6 +17,8 @@ final class CubeRegions implements AutoCloseable {
 
     static final class Slice {}
 
+    static void shift(MeshData mesh, int x, int y, int z) {}
+
     @Nullable Slice upload(long key, int layer, MeshData mesh) {
         mesh.close();
         return null;

@@ -217,7 +217,7 @@ public final class ClientCubeWorld extends CubeWorld {
      */
     public void checkResources() {
         var options = net.minecraft.client.Minecraft.getInstance().options;
-        int now = options.graphicsQuality().get().ordinal() | (options.ambientOcclusion().get() ? 8 : 0) | options.biomeBlendRadius().get() << 4;
+        int now = options.graphicsPreset().get().ordinal() | (options.ambientOcclusion().get() ? 8 : 0) | options.biomeBlendRadius().get() << 4;
         // Sprites are made anew by every stitch, so a different object here means a different atlas layout.
         Object mark;
         try {

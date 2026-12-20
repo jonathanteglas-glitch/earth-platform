@@ -51,6 +51,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
 
 /**
  * Makes far-terrain columns for players on low-priority workers, so they never hold up the cubes
@@ -890,7 +891,7 @@ public final class FarServer {
         LongOpenHashSet foundEdited = null;
         for (long cube : storage.savedIn(minX, maxX, minZ, maxZ)) {
             CompoundTag tag = storage.read(cube);
-            if (tag != null && !tag.getBoolean(CubeCodec.UNTOUCHED)) {
+            if (tag != null && !tag.getBooleanOr(CubeCodec.UNTOUCHED, false)) {
                 if (foundEdited == null) foundEdited = new LongOpenHashSet();
                 foundEdited.add(CubeKey.column(CubeKey.x(cube), CubeKey.z(cube)));
             }
@@ -1056,7 +1057,7 @@ public final class FarServer {
         for (long key : storage.savedIn(minX, minX + cubes - 1, minZ, minZ + cubes - 1)) {
             CompoundTag tag = storage.read(key);
             // Cubes saved just as generated already match the far terrain made from the generator.
-            if (tag == null || tag.getBoolean(CubeCodec.UNTOUCHED)) continue;
+            if (tag == null || tag.getBooleanOr(CubeCodec.UNTOUCHED, false)) continue;
             LevelChunkSection cube = codec.read(tag).section();
             int voxelY = (CubeKey.y(key) * 16) >> level, sectionIndex = (voxelY >> 4) - column.bottom;
             // Edits below the column's ground are out of sight from afar.
@@ -1155,7 +1156,7 @@ public final class FarServer {
         try {
             storage.forEachSaved((cubeKey, tag) -> {
                 if (closed) throw new java.util.concurrent.CancellationException();
-                if (tag.getBoolean(CubeCodec.UNTOUCHED) || summarized.contains(cubeKey)) return;
+                if (tag.getBooleanOr(CubeCodec.UNTOUCHED, false) || summarized.contains(cubeKey)) return;
                 markColumnEdited(CubeKey.x(cubeKey), CubeKey.z(cubeKey));
                 counts[0]++;
                 FarBuilds.Summary summary = FarBuilds.summarize(codec.read(tag).section().getStates(),
@@ -1195,8 +1196,8 @@ public final class FarServer {
         Holder<Biome> biome = null;
         for (LevelChunkSection other : column.sections) if (other != null) { biome = other.getBiomes().get(2, 2, 2); break; }
         if (biome == null) biome = biomeIds.byIdOrThrow(0);
-        section = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES),
-                new PalettedContainer<>(biomeIds, biome, PalettedContainer.Strategy.SECTION_BIOMES));
+        section = new LevelChunkSection(new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
+                new PalettedContainer<>(biome, Strategy.createForBiomes(biomeIds)));
         column.sections.set(index, section);
         return section;
     }
@@ -1294,7 +1295,7 @@ public final class FarServer {
             if (session == null) continue;
             session.bx = player.getBlockX();
             session.bz = player.getBlockZ();
-            ResourceKey<Level> dimension = player.serverLevel().dimension();
+            ResourceKey<Level> dimension = player.level().dimension();
             boolean local = LocalPipe.isLocal(player, dimension);
             int previewLimit = local ? LOCAL_PREVIEWS_PER_TICK : PREVIEWS_PER_TICK;
             int sendLimit = local ? LOCAL_SEND_PER_TICK : SEND_PER_TICK;

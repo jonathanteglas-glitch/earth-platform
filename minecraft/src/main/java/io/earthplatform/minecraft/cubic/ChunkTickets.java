@@ -32,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.SortedArraySet;
@@ -685,7 +686,7 @@ public final class ChunkTickets {
         if (source.getEntity() == null && console) {
             MinecraftServer server = source.getServer();
             ServerLevel overworld = server.overworld();
-            Vec3 spawn = Vec3.atLowerCornerOf(overworld.getSharedSpawnPos());
+            Vec3 spawn = Vec3.atLowerCornerOf(overworld.getRespawnData().pos());
             double scale = DimensionType.getTeleportationScale(overworld.dimensionType(), source.getLevel().dimensionType());
             if (Math.abs(at.y - spawn.y) < 1e-6 && Math.abs(at.x - spawn.x * scale) < 1e-3 && Math.abs(at.z - spawn.z * scale) < 1e-3) return null;
         }
@@ -725,7 +726,7 @@ public final class ChunkTickets {
     static void tellOperators(MinecraftServer server, Component line) {
         EarthPlatformMod.LOGGER.warn(line.getString());
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.hasPermissions(2) || server.isSingleplayerOwner(player.getGameProfile())) player.sendSystemMessage(line);
+            if (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || server.isSingleplayerOwner(player.nameAndId())) player.sendSystemMessage(line);
         }
     }
 }

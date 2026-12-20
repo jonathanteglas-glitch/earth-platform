@@ -233,7 +233,7 @@ final class FarFaces {
     }
 
     static boolean usable(Identifier atlas, Identifier name) {
-        return TextureAtlas.LOCATION_BLOCKS.equals(atlas) && !MissingTextureAtlasSprite.getLocation().equals(name);
+        return net.minecraft.data.AtlasIds.BLOCKS.equals(atlas) && !MissingTextureAtlasSprite.getLocation().equals(name);
     }
 
     /** A face with no texture: the block's map colour on the white sprite. */

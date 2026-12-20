@@ -20,9 +20,9 @@ import net.minecraft.world.level.block.BambooStalkBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
-import net.minecraft.world.level.block.PinkPetalsBlock;
+import net.minecraft.world.level.block.FlowerBedBlock;
 import net.minecraft.world.level.block.SeaPickleBlock;
-import net.minecraft.world.level.block.SnowyDirtBlock;
+import net.minecraft.world.level.block.SnowyBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -199,8 +199,8 @@ final class Vegetation {
             if (snowy && stalk == null && !(plant != null && plant.is(Blocks.SWEET_BERRY_BUSH)) && roll >= s.grass() / 3) plant = SNOW;
         }
         if (snowy && plant == null && stalk == null && !top.is(Blocks.WATER) && !top.is(Blocks.POWDER_SNOW) && !top.is(Blocks.ICE) && !top.is(Blocks.PACKED_ICE)) plant = SNOW;
-        if (plant == SNOW && top.hasProperty(SnowyDirtBlock.SNOWY) && h >= y0 && h <= y0 + 15 && section.getBlockState(lx, h - y0, lz) == top)
-            section.setBlockState(lx, h - y0, lz, top.setValue(SnowyDirtBlock.SNOWY, true), false);
+        if (plant == SNOW && top.hasProperty(SnowyBlock.SNOWY) && h >= y0 && h <= y0 + 15 && section.getBlockState(lx, h - y0, lz) == top)
+            section.setBlockState(lx, h - y0, lz, top.setValue(SnowyBlock.SNOWY, true), false);
         int y = h + 1;
         if (stalk != null) {
             for (int k = 0; k < stalkHeight; k++) {
@@ -228,8 +228,8 @@ final class Vegetation {
     /** The flower a biome grows here; each kind grows in patches a few blocks across. */
     private BlockState flower(Holder<Biome> biome, int x, int z, long r) {
         if (ModdedBiomes.isWetland(biome) && !biome.is(Biomes.MANGROVE_SWAMP)) return state(Blocks.BLUE_ORCHID);
-        if (biome.is(Biomes.CHERRY_GROVE)) return state(Blocks.PINK_PETALS).setValue(PinkPetalsBlock.FACING, SIDES[(int) (r >>> 40 & 3)])
-                .setValue(PinkPetalsBlock.AMOUNT, 1 + (int) (r >>> 42 & 3));
+        if (biome.is(Biomes.CHERRY_GROVE)) return state(Blocks.PINK_PETALS).setValue(FlowerBedBlock.HORIZONTAL_FACING, SIDES[(int) (r >>> 40 & 3)])
+                .setValue(FlowerBedBlock.FLOWER_AMOUNT, 1 + (int) (r >>> 42 & 3));
         long patch = gen.mix(x >> 3, 0x464C4F57L, z >> 3);
         if (biome.is(Biomes.SUNFLOWER_PLAINS) && Math.floorMod(patch, 10) < 6) return state(Blocks.SUNFLOWER);
         BlockState[] kinds;

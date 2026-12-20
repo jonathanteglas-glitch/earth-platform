@@ -106,12 +106,12 @@ public final class EarthPostcardScreen extends Screen {
         gui.text(font, mark, width - 10 - font.width(mark), height - 16, 0xFFFFFF);
         if (++frames >= FRAMES && !taken) {
             taken = true;
-            save(Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget()));
+            Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), image -> save(image));
             minecraft.gui.setScreen(null);
         }
     }
 
-    @Override public void removed() { if (!hidGui && !minecraft.gui.hud.isHidden()) minecraft.gui.hud.toggle(); }
+    @Override public void removed() { if (!hidGui && minecraft.gui.hud.isHidden()) minecraft.gui.hud.toggle(); }
 
     private void save(NativeImage image) {
         File folder = new File(minecraft.gameDirectory, "screenshots");
@@ -133,7 +133,7 @@ public final class EarthPostcardScreen extends Screen {
                 told = Component.translatable("earthplatform.postcard.failed", failure.getMessage()).withStyle(ChatFormatting.RED);
             }
             Component line = told;
-            minecraft.execute(() -> minecraft.gui.hud.getChat().addMessage(line));
+            minecraft.execute(() -> minecraft.gui.hud.setOverlayMessage(line, false));
         });
     }
 }

@@ -92,7 +92,7 @@ public final class EarthCompassHud {
                 .map(GlobalPos::pos).orElse(null);
         LodestoneTracker tracker = compass.get(DataComponents.LODESTONE_TRACKER);
         if (tracker != null) return tracker.target().filter(pos -> pos.dimension() == player.level().dimension()).map(GlobalPos::pos).orElse(null);
-        return player.level().getSharedSpawnPos();
+        return player.level().getLevelData().getRespawnData().pos();
     }
 
     /** The compass of any kind in the main hand, else the other hand. */

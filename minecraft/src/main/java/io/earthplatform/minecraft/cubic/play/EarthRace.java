@@ -64,7 +64,7 @@ final class EarthRace {
             List<EarthPlaces.Place> places = EarthPlaces.all();
             place = places.get(RandomSource.create().nextInt(places.size()));
         }
-        race = new Race(place, net.minecraft.Util.getMillis());
+        race = new Race(place, net.minecraft.util.Util.getMillis());
         OUT.clear();
         server.getPlayerList().broadcastSystemMessage(Component.literal("Race! First to reach " + place.label() + " ")
                 .append(Component.literal(String.format(Locale.ROOT, "(%.4f, %.4f)", place.latitude(), place.longitude())).withStyle(ChatFormatting.GRAY))
@@ -102,8 +102,8 @@ final class EarthRace {
             if (here == null) continue;
             if (EarthRules.kilometers(here.latitude(), here.longitude(), current.place.latitude(), current.place.longitude()) > FINISH) continue;
             race = null;
-            long minutes = (net.minecraft.Util.getMillis() - current.started) / 60_000;
-            server.getPlayerList().broadcastSystemMessage(Component.literal(player.getGameProfile().getName() + " won the race to "
+            long minutes = (net.minecraft.util.Util.getMillis() - current.started) / 60_000;
+            server.getPlayerList().broadcastSystemMessage(Component.literal(player.nameAndId().name() + " won the race to "
                     + current.place.label() + " in " + minutes + " minutes!").withStyle(ChatFormatting.GOLD), false);
             ItemStack reward = reward();
             if (!reward.isEmpty()) {

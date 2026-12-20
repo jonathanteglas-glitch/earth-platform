@@ -56,7 +56,7 @@ public final class EarthSolarClient {
         if (grid == null) return Float.NaN;
         Vec3 pos = position();
         if (pos == null) return Float.NaN;
-        float smooth = level.getGameRules().get(GameRules.ADVANCE_TIME) && level.tickRateManager().runsNormally()
+        float smooth = level.tickRateManager().runsNormally()
                 ? Math.clamp(partialTick, 0.0F, 1.0F)
                 : 0.0F;
         GeoPoint point = EarthSolar.geographic(grid, pos.x, pos.z);

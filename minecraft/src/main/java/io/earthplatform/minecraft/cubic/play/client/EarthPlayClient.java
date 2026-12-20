@@ -80,7 +80,6 @@ public final class EarthPlayClient {
             mods.setWidth(half);
             add.accept(CycleButton.<EarthConfig.Sharpness>builder(EarthConfig.Sharpness::getTranslatedName, EarthConfig.FAR_SHARPNESS.get())
                     .withValues(EarthConfig.Sharpness.values())
-                    .withInitialValue(EarthConfig.FAR_SHARPNESS.get())
                     .withTooltip(value -> Tooltip.create(Component.translatable("earthplatform.pause.sharpness.tooltip")))
                     .create(mods.getX() + full - half, mods.getY(), half, mods.getHeight(),
                             Component.translatable("earthplatform.pause.sharpness"), (button, value) -> EarthConfig.setSharpness(value)));

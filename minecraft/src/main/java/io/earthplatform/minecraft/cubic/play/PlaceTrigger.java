@@ -8,7 +8,7 @@ import net.minecraft.advancements.predicates.ContextAwarePredicate;
 import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.advancements.predicates.MinMaxBounds;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -25,7 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
  * is a metre everywhere ({@link EarthStretch}).
  */
 public final class PlaceTrigger extends SimpleCriterionTrigger<PlaceTrigger.Instance> {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "reached_place");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "reached_place");
     public static final PlaceTrigger INSTANCE = new PlaceTrigger();
 
     /** The radius a criterion gets when it names none, in metres. */

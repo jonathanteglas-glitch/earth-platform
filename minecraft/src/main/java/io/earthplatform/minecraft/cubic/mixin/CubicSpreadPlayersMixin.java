@@ -52,6 +52,6 @@ abstract class CubicSpreadPlayersMixin {
         int y = earthplatform$spawnY(cubes, (Level) level, limit);
         if (y < 0) return;
         BlockState ground = level.getBlockState(BlockPos.containing(x, y - 1, z));
-        result.setReturnValue(!ground.liquid() && !ground.is(BlockTags.FIRE));
+        result.setReturnValue(ground.getFluidState().isEmpty() && !ground.is(BlockTags.FIRE));
     }
 }

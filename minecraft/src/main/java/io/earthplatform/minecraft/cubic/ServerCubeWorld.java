@@ -79,7 +79,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.rule.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.NaturalSpawner;
@@ -571,8 +571,8 @@ public final class ServerCubeWorld extends CubeWorld {
     /** Cube columns' generated sky tops, being read or read for {@link #primeTops}, with bounded retries. */
     private final TopPrimer topPrimer = new TopPrimer(
             this::baselineOf,
-            net.minecraft.Util.ioPool(),
-            tries -> CompletableFuture.delayedExecutor(Math.min(30, 1L << Math.min(tries, 5)), TimeUnit.SECONDS, net.minecraft.Util.ioPool()),
+            net.minecraft.util.Util.ioPool(),
+            tries -> CompletableFuture.delayedExecutor(Math.min(30, 1L << Math.min(tries, 5)), TimeUnit.SECONDS, net.minecraft.util.Util.ioPool()),
             () -> closing,
             TopPrimer.MAX_RETRIES);
 
@@ -773,13 +773,13 @@ public final class ServerCubeWorld extends CubeWorld {
         CompletableFuture<?>[] parts = new CompletableFuture<?>[9];
         for (int i = 0; i < parts.length; i++) {
             int px = x + (i % 3 - 1) * READY_REACH, pz = z + (i / 3 - 1) * READY_REACH;
-            parts[i] = CompletableFuture.runAsync(() -> generator.surfaceY(px, pz), net.minecraft.Util.ioPool());
+            parts[i] = CompletableFuture.runAsync(() -> generator.surfaceY(px, pz), net.minecraft.util.Util.ioPool());
         }
         return CompletableFuture.allOf(parts).handle((ready, missing) -> (Void) null).completeOnTimeout(null, READY_SECONDS, TimeUnit.SECONDS);
     }
 
     /** Keeps a chunk {@link #chunkLoaded} asked for loading; lapses five seconds after it was last asked for. */
-    private static final TicketType<ChunkPos> LANDING = TicketType.create("earthplatform_landing", Comparator.comparingLong(ChunkPos::toLong), 100);
+    private static final TicketType LANDING = TicketType.create("earthplatform_landing", Comparator.comparingLong(ChunkPos::toLong), 100);
 
     /**
      * Server thread. Whether the chunk holding a block column is loaded; until it is, asks the workers for it and those

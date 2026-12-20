@@ -60,7 +60,7 @@ public final class EarthPlatformFabric implements ModInitializer {
         ModConfigEvents.loading(EarthPlatformMod.MOD_ID).register(EarthConfig::apply);
         ModConfigEvents.reloading(EarthPlatformMod.MOD_ID).register(EarthConfig::apply);
         ConfigRegistry.INSTANCE.register(EarthPlatformMod.MOD_ID, ModConfig.Type.CLIENT, EarthConfig.CLIENT_SPEC);
-        NeoForgeConfigRegistry.INSTANCE.register(EarthPlatformMod.MOD_ID, ModConfig.Type.COMMON, EarthConfig.COMMON_SPEC);
+        ConfigRegistry.INSTANCE.register(EarthPlatformMod.MOD_ID, ModConfig.Type.COMMON, EarthConfig.COMMON_SPEC);
         EarthConfig.setup();
 
         // The reached_place advancement criterion, which datapacks name in their advancements.

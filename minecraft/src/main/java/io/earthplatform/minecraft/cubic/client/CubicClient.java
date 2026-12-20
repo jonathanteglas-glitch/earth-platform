@@ -126,8 +126,8 @@ public final class CubicClient {
         PhotonCloudsHook.tick();
         if (world != null && Timings.LOG && ++perfTicks % PERF_TICKS == 0) {
             Runtime runtime = Runtime.getRuntime();
-            var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-            int[] byView = world.renderer().meshesByView(camera.getPosition(), camera.getYRot());
+            var camera = Minecraft.getInstance().gameRenderer.mainCamera();
+            int[] byView = world.renderer().meshesByView(camera.position(), camera.getYRot());
             EarthPlatformMod.LOGGER.info("cubic perf: {} fps, heap {} MB, {} cubes, {} meshes ({} in view, {} drawn, {} behind rock, {} tested hidden, {} in shadow map, {} draw calls, {} shared buffers {} MB, {} MB used), {} to compile, far {}/{} columns {}% settled ({}% in view) {} MB {} draws ({} of them only where queries pass), {} sent again, {}; {}",
                     Minecraft.getInstance().getFps(), (runtime.totalMemory() - runtime.freeMemory()) >> 20, world.loadedCubes(),
                     world.renderer().meshCount(), byView[0], world.renderer().visibleMeshCount(), world.renderer().caveCulledCount(), world.renderer().occlusionTestedCount(), world.renderer().shadowDrawnCount(), world.renderer().drawCallCount(), world.renderer().regionBufferCount(), world.renderer().regionBufferMegabytes(), world.renderer().regionUsedMegabytes(), world.renderer().pendingCount(), world.far().drawnCount(), world.far().columnCount(),
@@ -223,7 +223,7 @@ public final class CubicClient {
         if (ClientCubeWorld.current() == null || camera.getFluidInCamera() != FogType.WATER) return 1.0F;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return 1.0F;
-        double depth = level.getSeaLevel() - camera.getPosition().y;
+        double depth = level.getSeaLevel() - camera.position().y;
         if (depth <= LIT_DEPTH) return 1.0F;
         return (float) Math.max(DARKEST, Math.exp(-(depth - LIT_DEPTH) / FADE_DEPTH));
     }
@@ -235,10 +235,10 @@ public final class CubicClient {
     @javax.annotation.Nullable
     public static float[] fog(FogRenderer.FogMode mode, FogType type, Camera view, float farPlaneDistance) {
         if (ClientCubeWorld.current() == null || mode != FogRenderer.FogMode.WORLD || type != FogType.NONE) return null;
-        if (farPlaneDistance < Minecraft.getInstance().gameRenderer.getRenderDistance() - 1.0F) return null;
+        if (farPlaneDistance < Minecraft.getInstance().options.renderDistance().get() * 16.0F - 1.0F) return null;
         // High up, the ground below is as far away as the horizon is at ground level: start the fog
         // beyond it, so terrain under a player in the jet stream is clear rather than a pale haze.
-        var camera = view.getPosition();
+        var camera = view.position();
         ClientCubeWorld world = ClientCubeWorld.current();
         float height = (float) camera.y - world.skyTop(net.minecraft.util.Mth.floor(camera.x), net.minecraft.util.Mth.floor(camera.z));
         float scale = FarRenderer.hazeAtEdge() ? 1.0F : world.far().hazeScale(camera.x, camera.z), end = FarRenderer.fogEnd() * scale;

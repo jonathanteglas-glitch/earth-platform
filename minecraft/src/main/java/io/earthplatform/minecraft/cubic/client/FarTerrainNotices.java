@@ -16,6 +16,6 @@ final class FarTerrainNotices {
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         FarTerrainNotice.Reason reason = NOTICE.take(mc.gui != null && mc.player != null);
-        if (reason != null) mc.gui.getChat().addMessage(Component.translatable(reason.translationKey).withStyle(ChatFormatting.YELLOW));
+        if (reason != null) mc.gui.hud.setOverlayMessage(Component.translatable(reason.translationKey).withStyle(ChatFormatting.YELLOW), false);
     }
 }

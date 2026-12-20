@@ -111,6 +111,13 @@ jobs:
         with:
           gradle-version: '9.8.2'
 
+      - name: Fetch the optional Bug Courier compile-only API
+        run: |
+          mkdir -p "$RUNNER_TEMP/inputs" && cd "$RUNNER_TEMP/inputs"
+          curl -fsSLo bugcourier-fabric.jar 'https://github.com/pirut/mc-mods/releases/download/bug-courier-v0.1.0/bugcourier-fabric-1.21.1-0.1.0.jar'
+          echo 'd082b37978957872c2ef681660c6ce069f4964a31d8e8d444c5f548c484e85ab  bugcourier-fabric.jar' | sha256sum -c -
+          echo "EARTH_BUG_COURIER_FABRIC_JAR=$PWD/bugcourier-fabric.jar" >> "$GITHUB_ENV"
+
       - name: Build the Fabric jar
         working-directory: fabric
         run: gradle --no-daemon --console=plain build "-PearthBuildCommit=$(git rev-parse HEAD)"

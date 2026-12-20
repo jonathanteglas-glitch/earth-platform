@@ -33,6 +33,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -402,7 +403,7 @@ final class StructureLevel implements WorldGenLevel {
 
     @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean required) {
         View view = views.get(ChunkPos.pack(x, z));
-        if (view == null) views.put(ChunkPos.asLong(x, z), view = new View(x, z));
+        if (view == null) views.put(ChunkPos.pack(x, z), view = new View(x, z));
         return view;
     }
 
@@ -467,7 +468,7 @@ final class StructureLevel implements WorldGenLevel {
         var blockStrategy = Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY);
         BlockState defaultState = Blocks.AIR.defaultBlockState();
         var biomeStrategy = Strategy.createForBiomes(biomeRegistry.asHolderIdMap());
-        Holder<Biome> defaultBiome = biomeRegistry.get(Biomes.PLAINS).orElseGet(() -> terrain.biome(0, 0, 0));
+        Holder<Biome> defaultBiome = biomeRegistry.get(Biomes.PLAINS).map(holder -> (Holder<Biome>) holder).orElseGet(() -> terrain.biome(0, 0, 0));
         return new PalettedContainerFactory(blockStrategy, defaultState,
                 PalettedContainer.codecRW(BlockState.CODEC, blockStrategy, defaultState),
                 biomeStrategy, defaultBiome,
@@ -530,10 +531,11 @@ final class StructureLevel implements WorldGenLevel {
     @Override public long getSeed() { return seed; }
     @Override public RandomSource getRandom() { return random; }
     @Override public RegistryAccess registryAccess() { return level == null ? RegistryAccess.EMPTY : level.registryAccess(); }
+    @Override public EnvironmentAttributeReader environmentAttributes() { return level == null ? EnvironmentAttributeReader.EMPTY : level.environmentAttributes(); }
     @Override public FeatureFlagSet enabledFeatures() { return level.enabledFeatures(); }
     @Override public LevelData getLevelData() { return level.getLevelData(); }
     @Override public DifficultyInstance getCurrentDifficultyAt(BlockPos pos) {
-        return new DifficultyInstance(level.getDifficulty(), level.getCurrentDifficultyAt(pos).getSpecialMultiplier());
+        return level.getCurrentDifficultyAt(pos);
     }
     @Override public MinecraftServer getServer() { return level.getServer(); }
     @Override public ChunkSource getChunkSource() { return level.getChunkSource(); }

@@ -7,7 +7,7 @@ import io.earthplatform.minecraft.cubic.CubicLevel;
 import io.earthplatform.minecraft.cubic.ForcedHeights;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.ForcedChunksSavedData;
+import net.minecraft.world.level.TicketStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,8 +22,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ServerLevel.class)
 abstract class CubicForcedChunksMixin {
-    @WrapOperation(method = "setChunkForced", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/ForcedChunksSavedData;setDirty(Z)V"))
-    private void earthplatform$keepSaved(ForcedChunksSavedData data, boolean changed, Operation<Void> original) {
+    @WrapOperation(method = "setChunkForced", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/TicketStorage;setDirty(Z)V"))
+    private void earthplatform$keepSaved(TicketStorage data, boolean changed, Operation<Void> original) {
         original.call(data, ChunkTickets.forcedDirty(changed, data.isDirty(), CubicLevel.of((ServerLevel) (Object) this) != null));
     }
 

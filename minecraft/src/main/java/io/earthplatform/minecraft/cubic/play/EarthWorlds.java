@@ -42,6 +42,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -100,7 +101,7 @@ public final class EarthWorlds {
 
     /** Whether a server's world was made with the Earth world type. */
     public static boolean isEarth(MinecraftServer server) {
-        LevelStem overworld = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
+        LevelStem overworld = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
         return overworld != null && overworld.generator() instanceof FlatLevelSource flat
                 && flat.settings().structureOverrides().flatMap(HolderSet::unwrapKey).filter(MARKER::equals).isPresent();
     }
@@ -124,8 +125,6 @@ public final class EarthWorlds {
         }
         CubicSettings.pinEarth(cubicFolder(server), choice.settings, choice.name, choice.cities);
         // Nobody stays in the stand-in overworld: keep no spawn area loaded, and don't search one for a spawn spot.
-        server.getWorldData().getGameRules().getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, null);
-        server.getWorldData().getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, null);
         EarthPlatformMod.LOGGER.info("New Earth world, home {} {}, {}", choice.settings.latitude(), choice.settings.longitude(), choice.name);
     }
 
@@ -362,7 +361,7 @@ public final class EarthWorlds {
                 if (task == null) {
                     // The server owns the level RNG. As in travel to spawn, give the worker its own.
                     var level = cubes.level() instanceof ServerLevel earth ? earth : server.overworld();
-                    var random = net.minecraft.util.RandomSource.create(level.random.nextLong());
+                    var random = net.minecraft.util.RandomSource.create(level.getRandom().nextLong());
                     int[] found = landing;
                     var generator = cubes.generator();
                     approach.scatter(id, () -> {
@@ -444,7 +443,7 @@ public final class EarthWorlds {
                 player.onUpdateAbilities();
                 floating.add(player.getUUID());
             }
-            if (player.position().distanceToSqr(HOLD) > 4) player.teleportTo(player.serverLevel(), HOLD.x, HOLD.y, HOLD.z, player.getYRot(), player.getXRot());
+            if (player.position().distanceToSqr(HOLD) > 4) player.teleportTo((ServerLevel) player.level(), HOLD.x, HOLD.y, HOLD.z, Set.of(), player.getYRot(), player.getXRot(), false);
             player.setDeltaMovement(Vec3.ZERO);
             player.resetFallDistance();
         }
@@ -460,10 +459,10 @@ public final class EarthWorlds {
             release(player);
             int[] view = view(cubes);
             ServerLevel level = server.getLevel(Cubic.LEVEL);
-            player.teleportTo(level, spot.x, spot.y, spot.z, CubicEvents.lookOut(cubes, spot, CubicEvents.facing(spot, view, player.getYRot())), 0.0F);
+            player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), CubicEvents.lookOut(cubes, spot, CubicEvents.facing(spot, view, player.getYRot())), 0.0F, false);
             player.resetFallDistance();
             status.send(player, status.payload(EarthStatus.PLAYING, EarthStatus.OK, 0, ""), Util.getMillis());
-            if (player.getTags().contains(WELCOMED)) { EarthBasics.bonusChest(level, cubicFolder(server), spot, player); return; }
+            if (player.entityTags().contains(WELCOMED)) { EarthBasics.bonusChest(level, cubicFolder(server), spot, player); return; }
             player.addTag(WELCOMED);
             String place = place();
             player.sendSystemMessage(Component.literal("Welcome to the Earth" + (place.isEmpty() ? "." : ": " + place + "."))
@@ -481,16 +480,16 @@ public final class EarthWorlds {
             if (EarthCommands.mayChooseStart(player))
                 player.sendSystemMessage(Component.literal("You can choose where you start, once: ")
                         .append(Component.literal("[Choose on the map]").withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/earth start"))
-                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Opens the globe"))))));
+                                .withClickEvent(new ClickEvent.RunCommand("/earth start"))
+                                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Opens the globe"))))));
             EarthBasics.bonusChest(level, cubicFolder(server), spot, player);
         }
     }
 
     private static Component command(String text, String suggestion) {
         return Component.literal(text).withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, suggestion))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to type it"))));
+                .withClickEvent(new ClickEvent.SuggestCommand(suggestion))
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to type it"))));
     }
 
     // Commands ------------------------------------------------------------------------------------
@@ -514,7 +513,7 @@ public final class EarthWorlds {
                                     return CubicEvents.travel(context.getSource(), traveller, latitude, longitude, Double.NaN, Double.NaN, fare, null);
                                 })
                                 // Operators and the console can send someone else.
-                                .then(Commands.argument("player", EntityArgument.player()).requires(source -> source.hasPermission(2))
+                                .then(Commands.argument("player", EntityArgument.player()).requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                                         .executes(context -> CubicEvents.travel(context.getSource(), EntityArgument.getPlayer(context, "player"),
                                                 DoubleArgumentType.getDouble(context, "latitude"), DoubleArgumentType.getDouble(context, "longitude")))))));
         // The travel map in creative, the survival map otherwise: the client opens it with a key, through this command.
@@ -538,9 +537,9 @@ public final class EarthWorlds {
 
     /** Travel is for operators, the singleplayer owner, or everyone when the server allows it. */
     static boolean mayTravel(CommandSourceStack source) {
-        if (source.hasPermission(2) || EarthConfig.ANYONE_CAN_TRAVEL.get()) return true;
+        if (source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || EarthConfig.ANYONE_CAN_TRAVEL.get()) return true;
         ServerPlayer player = source.getPlayer();
-        return player != null && source.getServer().isSingleplayerOwner(player.getGameProfile());
+        return player != null && source.getServer().isSingleplayerOwner(player.nameAndId());
     }
 
     private static int visit(CommandSourceStack source, String query) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -588,8 +587,8 @@ public final class EarthWorlds {
         String spot = String.format(java.util.Locale.ROOT, "%.3f %.3f", latitude, longitude);
         var line = Component.literal("  " + label + " ").append(Component.literal("(" + spot + ")").withStyle(ChatFormatting.GRAY));
         if (!travel) return line;
-        return line.withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/earth goto " + spot))
-                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click to travel here"))));
+        return line.withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/earth goto " + spot))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal("Click to travel here"))));
     }
 
     /** Sends a player to the server spawn (the world's start unless operators moved it); replies go to {@code source}. */
@@ -611,21 +610,21 @@ public final class EarthWorlds {
         // A player still waiting to come into the Earth lands at its spawn anyway.
         if (running != null && running.waiting.contains(player.getUUID())) {
             source.sendSuccess(() -> Component.literal(source.getPlayer() == player ? "You are still on your way into the Earth."
-                    : player.getGameProfile().getName() + " is still on the way into the Earth."), false);
+                    : player.nameAndId().name() + " is still on the way into the Earth."), false);
             return 1;
         }
         int[] view = Session.view(cubes);
         int[] start = Session.start(cubes);
         // The landing search (when the start's is not found yet) reads ground kilometres out, from the network where it
         // is new, and the cubes there may be new: both off the server thread, the player landing as a trip once they are in.
-        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(level.random.nextLong());
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(level.getRandom().nextLong());
         java.util.function.Supplier<int[]> find = found != null ? () -> CubicEvents.scatter(cubes, found, random) : () -> {
             cubes.generator().prepareNear(start[0], start[1]);
             return CubicEvents.scatter(cubes, CubicEvents.landing(cubes, start, view), random);
         };
         // The player hears where they landed; anyone who sent them, that they arrived.
         java.util.function.Consumer<Vec3> landed = source.getPlayer() == player ? null
-                : stand -> source.sendSuccess(() -> Component.literal("Sent " + player.getGameProfile().getName() + " to the server spawn."), true);
+                : stand -> source.sendSuccess(() -> Component.literal("Sent " + player.nameAndId().name() + " to the server spawn."), true);
         return CubicEvents.landAt(source, player, find, view, fare, landed);
     }
 
@@ -659,8 +658,8 @@ public final class EarthWorlds {
         for (EarthPlaces.Place place : EarthPlaces.all()) {
             String coordinates = String.format(java.util.Locale.ROOT, "%.4f, %.4f", place.latitude(), place.longitude());
             Component line = Component.literal("  " + place.label()).withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/earth visit " + place.id()))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(coordinates))));
+                    .withClickEvent(new ClickEvent.RunCommand("/earth visit " + place.id()))
+                    .withHoverEvent(new HoverEvent.ShowText(Component.literal(coordinates))));
             source.sendSuccess(() -> line, false);
         }
         return EarthPlaces.all().size();

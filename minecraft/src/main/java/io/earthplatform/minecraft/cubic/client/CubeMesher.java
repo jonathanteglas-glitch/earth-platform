@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import io.earthplatform.minecraft.EarthPlatformMod;
+import io.earthplatform.minecraft.platform.ClientPlatform;
 import io.earthplatform.minecraft.cubic.CubeKey;
 import io.earthplatform.minecraft.cubic.CubeLight;
 import io.earthplatform.minecraft.cubic.CubeWorld;
@@ -424,7 +425,7 @@ final class CubeMesher {
                             }
                             return target;
                         };
-                        fluidRenderer.tesselate(view, pos, fluidOutput, state, fluid);
+                        ClientPlatform.INSTANCE.renderFluid(fluidRenderer, pos, view, fluidOutput, state, fluid);
                         finishShaderBlock(builders, shaderStarted, s.shaderIds);
                     }
 

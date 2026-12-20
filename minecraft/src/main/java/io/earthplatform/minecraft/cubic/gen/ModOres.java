@@ -9,7 +9,6 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -61,7 +60,10 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
+import net.minecraft.core.HolderSet;
+import net.minecraft.world.attribute.EnvironmentAttributeMap;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -98,10 +100,12 @@ final class ModOres {
     private static final int VANILLA_MIN = -64, VANILLA_HEIGHT = 384;
     /** Default overworld dimension type when no live {@link ServerLevel} has been attached yet (e.g. unit tests). */
     static final DimensionType DEFAULT_DIMENSION_TYPE = new DimensionType(
-            OptionalLong.empty(), true, false, false, true, 1.0, true, false,
+            false, true, false, false, 1.0,
             VANILLA_MIN, VANILLA_HEIGHT, VANILLA_HEIGHT,
-            BlockTags.INFINIBURN_OVERWORLD, BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0f,
-            new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0));
+            BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.INFINIBURN_OVERWORLD), 0.0f,
+            new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
+            DimensionType.Skybox.OVERWORLD, CardinalLighting.Type.DEFAULT,
+            EnvironmentAttributeMap.EMPTY, HolderSet.empty(), java.util.Optional.empty());
     /**
      * How many chunks out a vein is allowed to reach. Layered stones (ochrum and its kin) are
      * about 32 blocks across, so a chunk two away can still drop a block in this one.
@@ -129,8 +133,8 @@ final class ModOres {
         this.biomes = biomes;
         this.registries = new RegistryAccess.ImmutableRegistryAccess(List.of(biomes));
         this.dimensionType = DEFAULT_DIMENSION_TYPE;
-        Holder<Biome> plains = biomes.getHolder(Biomes.PLAINS).orElse(null);
-        this.anyBiome = plains != null ? plains : biomes.holders().findFirst().orElseThrow();
+        Holder<Biome> plains = biomes.get(Biomes.PLAINS).orElse(null);
+        this.anyBiome = plains != null ? plains : biomes.listElements().findFirst().orElseThrow();
         this.generator = new OreGenerator();
     }
 
@@ -201,7 +205,7 @@ final class ModOres {
     }
 
     private List<Drop> drops(int chunkX, int chunkZ, int index, Added ore, int chunkFloor) {
-        long chunkKey = ChunkPos.asLong(chunkX, chunkZ);
+        long chunkKey = ChunkPos.pack(chunkX, chunkZ);
         ConcurrentHashMap<Integer, List<Drop>> byOre = placed.get(chunkKey);
         if (byOre == null) byOre = placed.putIfAbsent(chunkKey, new ConcurrentHashMap<>());
         return byOre.computeIfAbsent(index, key -> generate(chunkX, chunkZ, index, ore, chunkFloor));

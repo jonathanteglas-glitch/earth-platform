@@ -18,14 +18,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(Biome.class)
 abstract class CubicFreezeMixin {
     @WrapOperation(method = "shouldFreeze(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Z)Z", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;)Z"))
-    private boolean earthplatform$freeze(Biome biome, BlockPos pos, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) {
-        return CubicWeather.warmEnoughToRain(level, biome, original.call(biome, pos));
+            target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;I)Z"))
+    private boolean earthplatform$freeze(Biome biome, BlockPos pos, int seaLevel, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) {
+        return CubicWeather.warmEnoughToRain(level, biome, original.call(biome, pos, seaLevel));
     }
 
     @WrapOperation(method = "shouldSnow", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;)Z"))
-    private boolean earthplatform$snow(Biome biome, BlockPos pos, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) {
-        return CubicWeather.warmEnoughToRain(level, biome, original.call(biome, pos));
+            target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;I)Z"))
+    private boolean earthplatform$snow(Biome biome, BlockPos pos, int seaLevel, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) {
+        return CubicWeather.warmEnoughToRain(level, biome, original.call(biome, pos, seaLevel));
     }
 }

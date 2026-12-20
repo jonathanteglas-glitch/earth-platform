@@ -541,7 +541,7 @@ public final class CubicEvents {
      * terrain on the server thread, so on a server they are not for everyone.
      */
     private static boolean mayMove(CommandSourceStack source) {
-        if (source.hasPermission(2)) return true;
+        if (source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return true;
         ServerPlayer player = source.getPlayer();
         return player != null && source.getServer().isSingleplayerOwner(player.nameAndId());
     }

@@ -12,10 +12,10 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -28,7 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -66,12 +66,12 @@ public final class FabricClientPlatform implements ClientPlatform {
     }
 
     @Override public int fluidTint(FluidState fluid, BlockAndTintGetter level, BlockPos pos) {
-        FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
+        FluidRenderHandler handler = FluidRenderingRegistry.get(fluid.getType());
         return handler == null ? -1 : handler.getFluidColor(level, pos, fluid);
     }
 
     @Override public TextureAtlasSprite fluidStill(FluidState fluid, BlockAndTintGetter level, BlockPos pos) {
-        FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
+        FluidRenderHandler handler = FluidRenderingRegistry.get(fluid.getType());
         // A modded fluid with no render handler has no still texture: the missing one, which far terrain draws plain.
         TextureAtlasSprite[] sprites = handler == null ? null : handler.getFluidSprites(level, pos, fluid);
         return sprites == null || sprites.length == 0 || sprites[0] == null

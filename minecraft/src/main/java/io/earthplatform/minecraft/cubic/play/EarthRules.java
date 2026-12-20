@@ -17,6 +17,8 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,7 +53,7 @@ public final class EarthRules {
      * Every trip asks, whoever sent it; a race also notes who travelled.
      */
     @Nullable public static String refuse(ServerPlayer player, double latitude, double longitude) {
-        Optional<EarthSpawns.Border> border = EarthSpawns.of(player.server).border();
+        Optional<EarthSpawns.Border> border = EarthSpawns.of(player.level().getServer()).border();
         if (border.isPresent() && !border.get().contains(latitude, longitude))
             return "That's outside this server's border (" + border.get().label() + ").";
         EarthRace.travelled(player);
@@ -90,9 +92,9 @@ public final class EarthRules {
      * Charges nothing.
      */
     @Nullable static Fare quote(CommandSourceStack source, ServerPlayer player, double latitude, double longitude) {
-        if (source.getPlayer() != player || source.hasPermission(2) || player.isCreative() || player.isSpectator()) return Fare.FREE;
+        if (source.getPlayer() != player || source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || player.isCreative() || player.isSpectator()) return Fare.FREE;
         int levels = cost(player, latitude, longitude);
-        String refused = refusal(wallet(player), levels, net.minecraft.Util.getMillis());
+        String refused = refusal(wallet(player), levels, net.minecraft.util.Util.getMillis());
         if (refused != null) {
             source.sendFailure(Component.literal(refused));
             return null;
@@ -108,7 +110,7 @@ public final class EarthRules {
      * stay where they are, pay nothing and start no cooldown.
      */
     public static boolean land(CommandSourceStack source, ServerPlayer player, @Nullable Fare fare, java.util.function.BooleanSupplier move) {
-        String refused = landTrip(wallet(player), fare, net.minecraft.Util.getMillis(), EarthConfig.TRAVEL_COOLDOWN.get(), move);
+        String refused = landTrip(wallet(player), fare, net.minecraft.util.Util.getMillis(), EarthConfig.TRAVEL_COOLDOWN.get(), move);
         if (refused != null) {
             source.sendFailure(Component.literal(refused));
             return false;
@@ -204,12 +206,13 @@ public final class EarthRules {
             INSIDE.put(player.getUUID(), player.position());
             return;
         }
-        if (player.hasPermissions(2) && player.isCreative()) return;
+        if (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) && player.isCreative()) return;
         Vec3 back = INSIDE.get(player.getUUID());
-        player.displayClientMessage(Component.literal("You've reached the edge of this server's map.").withStyle(ChatFormatting.RED), true);
+        player.sendOverlayMessage(Component.literal("You've reached the edge of this server's map.").withStyle(ChatFormatting.RED));
         // Someone already outside when the border was drawn (or who arrived there by an operator's command) stays put.
         if (back == null) return;
-        player.teleportTo(player.serverLevel(), back.x, back.y, back.z, player.getYRot() + 180, player.getXRot());
+        player.teleport(new TeleportTransition(player.level(), back, Vec3.ZERO,
+              player.getYRot() + 180, player.getXRot(), TeleportTransition.DO_NOTHING));
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
     }

@@ -255,7 +255,7 @@ final class ModOres {
         boolean restrict = tagsBound();
         Map<PlacedFeature, Set<Biome>> biomesByFeature = new IdentityHashMap<>();
         List<Added> found = new ArrayList<>();
-        for (Holder<Biome> biome : biomes.listElements().toList()) {
+        for (Holder<Biome> biome : biomes.listElements().map(holder -> (Holder<Biome>) holder).toList()) {
             if (restrict && !biome.is(BiomeTags.IS_OVERWORLD)) continue;
             var steps = biome.value().getGenerationSettings().features();
             if (steps.size() <= oreStep) continue;

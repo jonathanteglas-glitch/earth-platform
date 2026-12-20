@@ -44,22 +44,22 @@ public final class ModdedBiomes {
     private final int biomeMatches, blockMatches;
 
     private ModdedBiomes(Registry<Biome> biomes, Function<Identifier, Optional<Block>> blocks, boolean enabled) {
-        Holder<Biome> oldTaiga = biomes.getOrThrow(Biomes.OLD_GROWTH_SPRUCE_TAIGA).orElseThrow();
-        Holder<Biome> taiga = biomes.getOrThrow(Biomes.TAIGA).orElseThrow();
-        Holder<Biome> snowyTaiga = biomes.getOrThrow(Biomes.SNOWY_TAIGA).orElseThrow();
-        Holder<Biome> swamp = biomes.getOrThrow(Biomes.SWAMP).orElseThrow();
-        Holder<Biome> meadow = biomes.getOrThrow(Biomes.MEADOW).orElseThrow();
-        Holder<Biome> desert = biomes.getOrThrow(Biomes.DESERT).orElseThrow();
-        Holder<Biome> savanna = biomes.getOrThrow(Biomes.SAVANNA).orElseThrow();
-        Holder<Biome> plains = biomes.getOrThrow(Biomes.PLAINS).orElseThrow();
-        Holder<Biome> forest = biomes.getOrThrow(Biomes.FOREST).orElseThrow();
-        Holder<Biome> darkForest = biomes.getOrThrow(Biomes.DARK_FOREST).orElseThrow();
-        Holder<Biome> birchForest = biomes.getOrThrow(Biomes.BIRCH_FOREST).orElseThrow();
-        Holder<Biome> jungle = biomes.getOrThrow(Biomes.JUNGLE).orElseThrow();
-        Holder<Biome> sparseJungle = biomes.getOrThrow(Biomes.SPARSE_JUNGLE).orElseThrow();
-        Holder<Biome> stonyPeaks = biomes.getOrThrow(Biomes.STONY_PEAKS).orElseThrow();
-        Holder<Biome> windsweptHills = biomes.getOrThrow(Biomes.WINDSWEPT_HILLS).orElseThrow();
-        Holder<Biome> beach = biomes.getOrThrow(Biomes.BEACH).orElseThrow();
+        Holder<Biome> oldTaiga = biomes.getOrThrow(Biomes.OLD_GROWTH_SPRUCE_TAIGA);
+        Holder<Biome> taiga = biomes.getOrThrow(Biomes.TAIGA);
+        Holder<Biome> snowyTaiga = biomes.getOrThrow(Biomes.SNOWY_TAIGA);
+        Holder<Biome> swamp = biomes.getOrThrow(Biomes.SWAMP);
+        Holder<Biome> meadow = biomes.getOrThrow(Biomes.MEADOW);
+        Holder<Biome> desert = biomes.getOrThrow(Biomes.DESERT);
+        Holder<Biome> savanna = biomes.getOrThrow(Biomes.SAVANNA);
+        Holder<Biome> plains = biomes.getOrThrow(Biomes.PLAINS);
+        Holder<Biome> forest = biomes.getOrThrow(Biomes.FOREST);
+        Holder<Biome> darkForest = biomes.getOrThrow(Biomes.DARK_FOREST);
+        Holder<Biome> birchForest = biomes.getOrThrow(Biomes.BIRCH_FOREST);
+        Holder<Biome> jungle = biomes.getOrThrow(Biomes.JUNGLE);
+        Holder<Biome> sparseJungle = biomes.getOrThrow(Biomes.SPARSE_JUNGLE);
+        Holder<Biome> stonyPeaks = biomes.getOrThrow(Biomes.STONY_PEAKS);
+        Holder<Biome> windsweptHills = biomes.getOrThrow(Biomes.WINDSWEPT_HILLS);
+        Holder<Biome> beach = biomes.getOrThrow(Biomes.BEACH);
 
         int[] foundBiomes = {0};
         int[] foundBlocks = {0};
@@ -296,44 +296,44 @@ public final class ModdedBiomes {
 
     /** Whether a biome is a freshwater wetland, swamp, bayou, marsh or peat bog. */
     public static boolean isWetland(Holder<Biome> biome) {
-        return biome.is(Biomes.SWAMP).orElseThrow() || biome.is(Biomes.MANGROVE_SWAMP) || hasModdedPath(biome, WETLAND_PATHS);
+        return biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP) || hasModdedPath(biome, WETLAND_PATHS);
     }
 
     /** Whether a biome is arid scrub, savanna, cold desert, desert or badlands. */
     public static boolean isArid(Holder<Biome> biome) {
-        return biome.is(Biomes.SAVANNA).orElseThrow() || biome.is(Biomes.WINDSWEPT_SAVANNA) || biome.is(Biomes.DESERT).orElseThrow()
+        return biome.is(Biomes.SAVANNA) || biome.is(Biomes.WINDSWEPT_SAVANNA) || biome.is(Biomes.DESERT)
                 || biome.is(Biomes.BADLANDS) || biome.is(BiomeTags.IS_SAVANNA) || biome.is(BiomeTags.IS_BADLANDS)
                 || hasModdedPath(biome, ARID_PATHS);
     }
 
     /** Whether a biome is tropical rainforest or jungle. */
     public static boolean isJungle(Holder<Biome> biome) {
-        return biome.is(Biomes.JUNGLE).orElseThrow() || biome.is(Biomes.SPARSE_JUNGLE).orElseThrow() || biome.is(Biomes.BAMBOO_JUNGLE)
+        return biome.is(Biomes.JUNGLE) || biome.is(Biomes.SPARSE_JUNGLE) || biome.is(Biomes.BAMBOO_JUNGLE)
                 || biome.is(BiomeTags.IS_JUNGLE) || hasModdedPath(biome, JUNGLE_PATHS);
     }
 
     /** Whether a biome is taiga, coniferous forest, redwood forest or moorland. */
     public static boolean isTaiga(Holder<Biome> biome) {
-        return biome.is(Biomes.TAIGA).orElseThrow() || biome.is(Biomes.SNOWY_TAIGA).orElseThrow() || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA).orElseThrow()
+        return biome.is(Biomes.TAIGA) || biome.is(Biomes.SNOWY_TAIGA) || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA)
                 || biome.is(Biomes.OLD_GROWTH_PINE_TAIGA) || biome.is(BiomeTags.IS_TAIGA)
                 || hasModdedPath(biome, TAIGA_PATHS);
     }
 
     /** Whether a biome is temperate broadleaf or Mediterranean forest. */
     public static boolean isForest(Holder<Biome> biome) {
-        return biome.is(Biomes.FOREST).orElseThrow() || biome.is(Biomes.BIRCH_FOREST).orElseThrow() || biome.is(Biomes.OLD_GROWTH_BIRCH_FOREST)
-                || biome.is(Biomes.DARK_FOREST).orElseThrow() || biome.is(BiomeTags.IS_FOREST)
+        return biome.is(Biomes.FOREST) || biome.is(Biomes.BIRCH_FOREST) || biome.is(Biomes.OLD_GROWTH_BIRCH_FOREST)
+                || biome.is(Biomes.DARK_FOREST) || biome.is(BiomeTags.IS_FOREST)
                 || hasModdedPath(biome, FOREST_PATHS);
     }
 
     /** Whether a biome is open prairie, grassland or temperate plains. */
     public static boolean isPlains(Holder<Biome> biome) {
-        return biome.is(Biomes.PLAINS).orElseThrow() || biome.is(Biomes.SUNFLOWER_PLAINS) || hasModdedPath(biome, PLAINS_PATHS);
+        return biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS) || hasModdedPath(biome, PLAINS_PATHS);
     }
 
     /** Whether a biome is alpine meadow, highland or tundra. */
     public static boolean isMeadow(Holder<Biome> biome) {
-        return biome.is(Biomes.MEADOW).orElseThrow() || hasModdedPath(biome, MEADOW_PATHS);
+        return biome.is(Biomes.MEADOW) || hasModdedPath(biome, MEADOW_PATHS);
     }
 
     private static boolean hasModdedPath(Holder<Biome> biome, Set<String> paths) {

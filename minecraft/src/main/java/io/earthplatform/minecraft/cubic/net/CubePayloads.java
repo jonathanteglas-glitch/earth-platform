@@ -12,6 +12,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -23,6 +24,17 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class CubePayloads {
     private CubePayloads() {}
+
+    /** Reads the VarInt-length long array used by writeLongArray, enforcing the packet's protocol limit. */
+    private static long[] readLongArray(RegistryFriendlyByteBuf buf, int maximum) {
+        int length = buf.readVarInt();
+        if (length < 0 || length > maximum) {
+            throw new DecoderException("Long array length " + length + " exceeds limit " + maximum);
+        }
+        long[] values = new long[length];
+        for (int i = 0; i < length; i++) values[i] = buf.readLong();
+        return values;
+    }
 
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, path); }
 
@@ -92,7 +104,7 @@ public final class CubePayloads {
         public static final int MAX_KEYS = 512;
         public static final Type<FarRequest> TYPE = new Type<>(id("far_request"));
         public static final StreamCodec<RegistryFriendlyByteBuf, FarRequest> CODEC = StreamCodec.of(
-                (buf, p) -> buf.writeLongArray(p.keys), buf -> new FarRequest(buf.readLongArray(null, MAX_KEYS)));
+                (buf, p) -> buf.writeLongArray(p.keys), buf -> new FarRequest(readLongArray(buf, MAX_KEYS)));
         @Override public Type<FarRequest> type() { return TYPE; }
     }
 
@@ -105,7 +117,7 @@ public final class CubePayloads {
         public static final int MAX_KEYS = 4096;
         public static final Type<FarPreviewRequest> TYPE = new Type<>(id("far_preview_request"));
         public static final StreamCodec<RegistryFriendlyByteBuf, FarPreviewRequest> CODEC = StreamCodec.of(
-                (buf, p) -> buf.writeLongArray(p.keys), buf -> new FarPreviewRequest(buf.readLongArray(null, MAX_KEYS)));
+                (buf, p) -> buf.writeLongArray(p.keys), buf -> new FarPreviewRequest(readLongArray(buf, MAX_KEYS)));
         @Override public Type<FarPreviewRequest> type() { return TYPE; }
     }
 
@@ -403,20 +415,20 @@ public final class CubePayloads {
         registrar.toClient(FarColumnData.TYPE, FarColumnData.CODEC, p -> { if (Loader.INSTANCE.isClient()) CubicClientReceiver.far(p); });
         registrar.toClient(EarthScale.TYPE, EarthScale.CODEC, p -> { if (Loader.INSTANCE.isClient()) CubicClientReceiver.scale(p); });
         registrar.toServer(FarRequest.TYPE, FarRequest.CODEC, (p, player) -> {
-            if (CubicLevel.of(player.serverLevel()) instanceof ServerCubeWorld world) world.far().request(player, p.keys());
+            if (CubicLevel.of(player.level()) instanceof ServerCubeWorld world) world.far().request(player, p.keys());
         });
         registrar.toServer(FarPreviewRequest.TYPE, FarPreviewRequest.CODEC, (p, player) -> {
-            if (CubicLevel.of(player.serverLevel()) instanceof ServerCubeWorld world) world.far().requestPreviews(player, p.keys());
+            if (CubicLevel.of(player.level()) instanceof ServerCubeWorld world) world.far().requestPreviews(player, p.keys());
         });
         // Optional zoom patch channels: clients or servers without them connect normally and stay LOD.
         registrar.optionalToClient(ZoomCaps.TYPE, ZoomCaps.CODEC, p -> { if (Loader.INSTANCE.isClient()) CubicClientReceiver.zoomCaps(p); });
         registrar.optionalToClient(ZoomPlan.TYPE, ZoomPlan.CODEC, p -> { if (Loader.INSTANCE.isClient()) CubicClientReceiver.zoomPlan(p); });
         registrar.optionalToClient(ZoomTile.TYPE, ZoomTile.CODEC, p -> { if (Loader.INSTANCE.isClient()) CubicClientReceiver.zoomTile(p); });
         registrar.optionalToServer(ZoomAim.TYPE, ZoomAim.CODEC, (p, player) -> {
-            if (CubicLevel.of(player.serverLevel()) instanceof ServerCubeWorld world) world.zoom().handleAim(player, p);
+            if (CubicLevel.of(player.level()) instanceof ServerCubeWorld world) world.zoom().handleAim(player, p);
         });
         registrar.optionalToServer(ZoomRetry.TYPE, ZoomRetry.CODEC, (p, player) -> {
-            if (CubicLevel.of(player.serverLevel()) instanceof ServerCubeWorld world) world.zoom().handleRetry(player, p);
+            if (CubicLevel.of(player.level()) instanceof ServerCubeWorld world) world.zoom().handleRetry(player, p);
         });
     }
 }

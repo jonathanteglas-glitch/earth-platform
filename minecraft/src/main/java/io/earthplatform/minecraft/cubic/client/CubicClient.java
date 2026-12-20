@@ -234,7 +234,7 @@ public final class CubicClient {
      */
     @javax.annotation.Nullable
     public static float[] fog(FogRenderer.FogMode mode, FogType type, Camera view, float farPlaneDistance) {
-        if (ClientCubeWorld.current() == null || mode != FogRenderer.FogMode.FOG_TERRAIN || type != FogType.NONE) return null;
+        if (ClientCubeWorld.current() == null || mode != FogRenderer.FogMode.WORLD || type != FogType.NONE) return null;
         if (farPlaneDistance < Minecraft.getInstance().gameRenderer.getRenderDistance() - 1.0F) return null;
         // High up, the ground below is as far away as the horizon is at ground level: start the fog
         // beyond it, so terrain under a player in the jet stream is clear rather than a pale haze.

@@ -14,7 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.world.phys.Vec3;
@@ -376,8 +376,8 @@ final class FarWaterShader {
      */
     static ResourceProvider provider(ResourceProvider resources, boolean patchMask) {
         return location -> {
-            ResourceLocation target = location.getPath().startsWith("shaders/core/earthplatform_water")
-                    ? ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, location.getPath()) : location;
+            Identifier target = location.getPath().startsWith("shaders/core/earthplatform_water")
+                    ? Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, location.getPath()) : location;
             Optional<Resource> found = resources.getResource(target);
             if (!patchMask || found.isEmpty() || !(location.getPath().endsWith(".vsh") || location.getPath().endsWith(".fsh"))) {
                 return found;

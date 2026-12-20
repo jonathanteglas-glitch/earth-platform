@@ -239,9 +239,9 @@ public final class EarthCompass {
     /** A pointed compass's target, or null for a compass this didn't point. */
     @Nullable public static CompoundTag target(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null || !data.contains(TAG)) return null;
+        if (data == null) return null;
         CompoundTag tag = data.copyTag().getCompoundOrEmpty(TAG);
-        return tag.contains("lat") && tag.contains("lon") ? tag : null;
+        return !tag.isEmpty() && tag.contains("lat") && tag.contains("lon") ? tag : null;
     }
 
     /** Read a followed player UUID, gracefully ignoring a missing or malformed older value. */

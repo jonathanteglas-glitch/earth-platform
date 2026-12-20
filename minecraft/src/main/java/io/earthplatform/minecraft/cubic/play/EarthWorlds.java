@@ -101,7 +101,7 @@ public final class EarthWorlds {
 
     /** Whether a server's world was made with the Earth world type. */
     public static boolean isEarth(MinecraftServer server) {
-        LevelStem overworld = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
+        LevelStem overworld = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD).orElseThrow().value();
         return overworld != null && overworld.generator() instanceof FlatLevelSource flat
                 && flat.settings().structureOverrides().flatMap(HolderSet::unwrapKey).filter(MARKER::equals).isPresent();
     }

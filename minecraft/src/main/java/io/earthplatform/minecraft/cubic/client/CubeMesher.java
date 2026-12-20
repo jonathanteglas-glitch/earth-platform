@@ -1,10 +1,10 @@
 package io.earthplatform.minecraft.cubic.client;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.DrawMode;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.platform.ClientPlatform;
@@ -513,7 +513,7 @@ final class CubeMesher {
         if (builders[layer] == null) {
             ByteBufferBuilder buf = allocate.apply(layer);
             try {
-                builders[layer] = new BufferBuilder(buf, DrawMode.QUADS, LAYERS.get(layer).vertexFormat());
+                builders[layer] = new BufferBuilder(buf, VertexFormat.Mode.QUADS, LAYERS.get(layer).vertexFormat());
                 memory[layer] = buf;
             } catch (Throwable failure) {
                 buf.close();

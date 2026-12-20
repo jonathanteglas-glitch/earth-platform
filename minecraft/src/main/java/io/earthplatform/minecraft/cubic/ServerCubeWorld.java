@@ -74,6 +74,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -780,7 +781,7 @@ public final class ServerCubeWorld extends CubeWorld {
     }
 
     /** Keeps a chunk {@link #chunkLoaded} asked for loading; lapses five seconds after it was last asked for. */
-    private static final TicketType LANDING = TicketType.create("earthplatform_landing", Comparator.comparingLong(ChunkPos::toLong), 100);
+    private static final TicketType LANDING = TicketType.create("earthplatform_landing", 100L, TicketType.FLAG_LOADING);
 
     /**
      * Server thread. Whether the chunk holding a block column is loaded; until it is, asks the workers for it and those
@@ -792,7 +793,7 @@ public final class ServerCubeWorld extends CubeWorld {
         int cx = SectionPos.blockToSectionCoord(x), cz = SectionPos.blockToSectionCoord(z);
         if (server.getChunkSource().getChunkNow(cx, cz) != null) return true;
         ChunkPos chunk = new ChunkPos(cx, cz);
-        server.getChunkSource().addRegionTicket(LANDING, chunk, 1, chunk);
+        server.getChunkSource().addTicketWithRadius(LANDING, chunk, 1);
         return false;
     }
 
@@ -1141,7 +1142,7 @@ public final class ServerCubeWorld extends CubeWorld {
         if (result.surface) unpopulated.add(result.key);
         if (!result.entities.isEmpty()) unplacedEntities.put(result.key, result.entities);
         for (CompoundTag tag : result.blockEntities) {
-            BlockPos pos = BlockEntity.getPosFromTag(tag);
+            BlockPos pos = BlockEntity.getPosFromTag(new ChunkPos(result.x, result.z), tag);
             BlockEntity entity = BlockEntity.loadStatic(pos, cube.get(pos.getX(), pos.getY(), pos.getZ()), tag, server.registryAccess());
             if (entity != null) cube.blockEntities.put(pos, entity);
         }
@@ -1217,7 +1218,7 @@ public final class ServerCubeWorld extends CubeWorld {
         var host = server.getServer();
         List<ServerPlayer> told = new ArrayList<>();
         for (ServerPlayer player : host.getPlayerList().getPlayers()) {
-            if (player.hasPermissions(2) || host.isSingleplayerOwner(player.getGameProfile())) told.add(player);
+            if (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || host.isSingleplayerOwner(player.nameAndId())) told.add(player);
         }
         if (told.isEmpty()) return;
         for (Component note; (note = problemNotes.poll()) != null; ) {
@@ -1244,7 +1245,7 @@ public final class ServerCubeWorld extends CubeWorld {
      */
     private void noteLateness() {
         var host = server.getServer();
-        if (host.isDedicatedServer() && net.minecraft.Util.getNanos() - host.getNextTickTime() > LATE_NANOS) TickShare.late();
+        if (host.isDedicatedServer() && net.minecraft.util.Util.getNanos() - host.getNextTickTime() > LATE_NANOS) TickShare.late();
     }
 
     private void tickCubes() {
@@ -1577,10 +1578,8 @@ public final class ServerCubeWorld extends CubeWorld {
     }
 
     private LevelChunkSection copyStandInSection() {
-        LevelChunkSection section = new LevelChunkSection(codec.biomeRegistry());
+        LevelChunkSection section = new LevelChunkSection(standInStates.recreate(), standInBiomes.recreate());
         if (section instanceof io.earthplatform.minecraft.cubic.mixin.LevelChunkSectionAccess access) {
-            access.earthplatform$setStates(standInStates.recreate());
-            access.earthplatform$setBiomes(standInBiomes.recreate());
             access.earthplatform$setNonEmptyBlockCount((short) 4096);
             access.earthplatform$setTickingBlockCount((short) 0);
             access.earthplatform$setTickingFluidCount((short) 0);
@@ -1597,21 +1596,14 @@ public final class ServerCubeWorld extends CubeWorld {
     static LevelChunkSection copySection(LevelChunkSection source, @Nullable net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> biomes) {
         PalettedContainer<BlockState> states = deepCopyContainer(source.getStates());
         PalettedContainer<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> biomeCopy = deepCopyContainer(source.getBiomes());
-        if (biomes != null && source instanceof io.earthplatform.minecraft.cubic.mixin.LevelChunkSectionAccess srcAccess) {
-            try {
-                LevelChunkSection copy = new LevelChunkSection(biomes);
-                io.earthplatform.minecraft.cubic.mixin.LevelChunkSectionAccess dstAccess = (io.earthplatform.minecraft.cubic.mixin.LevelChunkSectionAccess) copy;
-                dstAccess.earthplatform$setStates(states);
-                dstAccess.earthplatform$setBiomes(biomeCopy);
-                dstAccess.earthplatform$setNonEmptyBlockCount(srcAccess.earthplatform$nonEmptyBlockCount());
-                dstAccess.earthplatform$setTickingBlockCount(srcAccess.earthplatform$tickingBlockCount());
-                dstAccess.earthplatform$setTickingFluidCount(srcAccess.earthplatform$tickingFluidCount());
-                return copy;
-            } catch (RuntimeException fallback) {
-                // Fall back to the 2-arg constructor below if the biome registry lacks Biomes.PLAINS.
-            }
+        LevelChunkSection copy = new LevelChunkSection(states, biomeCopy);
+        if (source instanceof io.earthplatform.minecraft.cubic.mixin.LevelChunkSectionAccess srcAccess
+                && copy instanceof io.earthplatform.minecraft.cubic.mixin.LevelChunkSectionAccess dstAccess) {
+            dstAccess.earthplatform$setNonEmptyBlockCount(srcAccess.earthplatform$nonEmptyBlockCount());
+            dstAccess.earthplatform$setTickingBlockCount(srcAccess.earthplatform$tickingBlockCount());
+            dstAccess.earthplatform$setTickingFluidCount(srcAccess.earthplatform$tickingFluidCount());
         }
-        return new LevelChunkSection(states, biomeCopy);
+        return copy;
     }
 
     private static boolean skyNear(long key, int cx, int cy, int cz, int slack) {
@@ -1809,12 +1801,12 @@ public final class ServerCubeWorld extends CubeWorld {
      * as air and drop what is written there. Nothing ticks while the game's tick is frozen.
      */
     private void randomTicks(int h, int v) {
-        int speed = server.getGameRules().getInt(GameRules.RULE_RANDOMTICKING);
+        int speed = server.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
         if (speed <= 0 || watchers.isEmpty() && tickets.holds() == 0 || !server.tickRateManager().runsNormally()) return;
         RandomSource random = server.getRandom();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (Cube cube : cubes.values()) {
-            if (!cube.section.isRandomlyTicking() || !server.shouldTickBlocksAt(ChunkPos.asLong(cube.x, cube.z))) continue;
+            if (!cube.section.isRandomlyTicking() || !server.shouldTickBlocksAt(ChunkPos.pack(cube.x, cube.z))) continue;
             if (!(watchers.isEmpty() ? false : nearPlayer(cube, h, v)) && !tickets.randomTicks(cube.key)) continue;
             int x0 = cube.x << 4, y0 = cube.y << 4, z0 = cube.z << 4;
             for (int i = 0; i < speed; i++) {
@@ -1912,7 +1904,7 @@ public final class ServerCubeWorld extends CubeWorld {
         if (pendingTickDispatcher.isEmpty() || !server.tickRateManager().runsNormally()) return;
         pendingTickDispatcher.tick(
                 cubes::containsKey,
-                (cx, cz) -> server.shouldTickBlocksAt(ChunkPos.asLong(cx, cz)),
+                (cx, cz) -> server.shouldTickBlocksAt(ChunkPos.pack(cx, cz)),
                 tick -> PendingTickDispatcher.runIfLiveBlockTick(
                         tick, cubes::get, cubes::containsKey,
                         (state, pos) -> state.tick(server, pos, server.getRandom())),

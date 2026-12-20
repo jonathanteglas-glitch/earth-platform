@@ -14,6 +14,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.Set;
+import java.util.Arrays;
+import java.util.stream.IntStream;
+import com.mojang.serialization.Codec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixTypes;
 import javax.annotation.Nullable;
 import net.minecraft.util.BlockUtil;
 import net.minecraft.ChatFormatting;
@@ -34,6 +39,7 @@ import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * Nether portals of the cubic Earth. The Nether and the End stay vanilla dimensions; a player
@@ -323,17 +329,27 @@ public final class CubicPortals {
     /** Every Nether portal block in the cubic world, saved with the dimension. */
     static final class Registry extends SavedData {
         private static final String NAME = "earthplatform_cubic_portals";
+        private static final Codec<Registry> CODEC = Codec.INT_STREAM.fieldOf("portals").codec().xmap(
+                Registry::decode, Registry::encode);
+        private static final SavedDataType<Registry> TYPE = new SavedDataType<>(
+                Identifier.fromNamespaceAndPath("earthplatform", NAME), Registry::new, CODEC, DataFixTypes.LEVEL);
         final Set<BlockPos> portals = new HashSet<>();
 
         static Registry of(ServerLevel cubic) {
-            return cubic.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Registry::new, Registry::load, null), NAME);
+            return cubic.getDataStorage().computeIfAbsent(TYPE);
         }
 
-        private static Registry load(CompoundTag tag, HolderLookup.Provider registries) {
+        private static Registry decode(IntStream coordinates) {
             Registry registry = new Registry();
-            int[] packed = tag.getIntArray("portals");
-            for (int i = 0; i + 2 < packed.length; i += 3) registry.portals.add(new BlockPos(packed[i], packed[i + 1], packed[i + 2]));
+            int[] packed = coordinates.toArray();
+            for (int i = 0; i + 2 < packed.length; i += 3) {
+                registry.portals.add(new BlockPos(packed[i], packed[i + 1], packed[i + 2]));
+            }
             return registry;
+        }
+
+        private IntStream encode() {
+            return portals.stream().flatMapToInt(pos -> IntStream.of(pos.getX(), pos.getY(), pos.getZ()));
         }
 
         /** The portal block nearest a target column within a square of {@code search} blocks, then the lowest; null for none. */
@@ -352,12 +368,6 @@ public final class CubicPortals {
         void add(BlockPos pos) { if (portals.add(pos)) setDirty(); }
         void remove(BlockPos pos) { if (portals.remove(pos)) setDirty(); }
 
-        @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            int[] packed = new int[portals.size() * 3];
-            int i = 0;
-            for (BlockPos pos : portals) { packed[i++] = pos.getX(); packed[i++] = pos.getY(); packed[i++] = pos.getZ(); }
-            tag.putIntArray("portals", packed);
-            return tag;
-        }
+
     }
 }

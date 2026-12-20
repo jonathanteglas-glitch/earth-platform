@@ -445,8 +445,8 @@ public final class CityEarthGenerator extends EarthGenerator implements CityPlan
             if (!blockEntities.isEmpty()) blockEntities.removeIf(tag -> overwritten(layout, cx, cz,
                     tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0)));
             if (!entities.isEmpty()) entities.removeIf(tag -> {
-                if (tag.getIntOr("TileX", 0).isPresent() && tag.getIntOr("TileY", 0).isPresent()
-                        && tag.getIntOr("TileZ", 0).isPresent() && overwritten(layout, cx, cz,
+                if (tag.contains("TileX") && tag.contains("TileY")
+                        && tag.contains("TileZ") && overwritten(layout, cx, cz,
                         tag.getIntOr("TileX", 0), tag.getIntOr("TileY", 0), tag.getIntOr("TileZ", 0))) return true;
                 var pos = tag.getListOrEmpty("Pos");
                 return pos.size() == 3 && overwritten(layout, cx, cz, (int)Math.floor(pos.getDoubleOr(0, 0.0)),

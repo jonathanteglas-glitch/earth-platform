@@ -49,7 +49,7 @@ public final class FarBlockDepth {
         int drawn = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
         if (drawn == 0) return false;
         Minecraft mc = Minecraft.getInstance();
-        var main = mc == null ? null : mc.getMainRenderTarget();
+        var main = mc == null ? null : mc.gameRenderer.mainRenderTarget();
         if (main != null && drawn == main.frameBufferId && drawn == cachedMainFbo
                 && main.getDepthTextureId() == cachedMainDepthTex && cachedMainDepthTex > 0
                 && main.width == cachedMainWidth && main.height == cachedMainHeight
@@ -97,7 +97,7 @@ public final class FarBlockDepth {
         int[] size = null;
         if (type == GL11C.GL_TEXTURE && name != 0) {
             int level = GL30C.glGetFramebufferAttachmentParameteri(target, attachment, GL30C.GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL);
-            int active = GlStateManager._getActiveTexture();
+            int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
             int bound = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
             boolean verifyBind = CHECK_ERRORS || (name != verifiedTexA && name != verifiedTexB);

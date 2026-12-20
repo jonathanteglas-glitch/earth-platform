@@ -197,7 +197,7 @@ public final class FarLod {
         projected = false;
         refreshPassDepthRange();
         if (!defined || depth == 0) return;
-        var target = Minecraft.getInstance().getMainRenderTarget();
+        var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         if (target.width != width || target.height != height) resize(target.width, target.height);
         int bound = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
         GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, clearFramebuffer);
@@ -213,7 +213,7 @@ public final class FarLod {
         if (mc != null && mc.gameRenderer != null) {
             ClientCubeWorld world = ClientCubeWorld.current();
             if (world != null) {
-                var pos = mc.gameRenderer.getMainCamera().getPosition();
+                var pos = mc.gameRenderer.mainCamera().position();
                 world.far().altitudeDepthRange(pos.x, pos.y, pos.z, passDepthBounds);
                 passClearance = passDepthBounds[0];
                 passFar = (float) passDepthBounds[1];
@@ -235,7 +235,7 @@ public final class FarLod {
     private static void clear() {
         boolean[] mask = colourMask();
         GL11C.glColorMask(true, true, true, true);
-        RenderSystem.depthMask(true);
+        GL11C.glDepthMask(true);
         GL30C.glClearBufferfv(GL11C.GL_DEPTH, 0, new float[] {1.0F});
         GL30C.glClearBufferfv(GL11C.GL_COLOR, 1, new float[] {1.0F, 1.0F, 1.0F, 1.0F});
         GL11C.glColorMask(mask[0], mask[1], mask[2], mask[3]);
@@ -318,7 +318,7 @@ public final class FarLod {
             }
         }
         GL20C.glDrawBuffers(targets(true, true));
-        previousActive = GlStateManager._getActiveTexture();
+        previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         bind(VANILLA_UNIT, gameDepth);
         bind(SCRATCH_UNIT, shadows);
         GlStateManager._activeTexture(previousActive);
@@ -346,7 +346,7 @@ public final class FarLod {
     private static void sun() {
         var level = Minecraft.getInstance().level;
         if (level == null) { sunUp = false; return; }
-        float day = level.getTimeOfDay(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        float day = level.getTimeOfDay(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         float tilt = ShaderBlocks.IRIS ? FarLodIris.sunPathRotation() : 0.0F;
         // The sky turns about the east-west axis; a pack can tilt that path about the north-south one.
         sunWorld.set(0.0F, 1.0F, 0.0F).rotateX((float) Math.toRadians(day * 360.0F))

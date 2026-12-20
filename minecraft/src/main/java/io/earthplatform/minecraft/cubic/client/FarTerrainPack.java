@@ -59,7 +59,7 @@ public final class FarTerrainPack {
             }
             Map<PatchShaderType, String> patched = TransformPatcher.patchVanilla(source.getName() + " (far terrain)",
                     source.getVertexSource().orElseThrow(), null, null, null, source.getFragmentSource().orElseThrow(),
-                    AlphaTest.ALWAYS, false, false, new ShaderAttributeInputs(true, true, false, true, true),
+                    AlphaTest.ALWAYS, false, false, false, new ShaderAttributeInputs(true, true, false, true, true),
                     programs.getPackDirectives().getTextureMap());
             int outputs = source.getDirectives().getDrawBuffers().length;
             FarShaders.PackPatch patch = outputs == 0 ? null

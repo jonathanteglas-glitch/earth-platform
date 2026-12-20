@@ -127,7 +127,7 @@ public final class CubicClient {
         if (world != null && Timings.LOG && ++perfTicks % PERF_TICKS == 0) {
             Runtime runtime = Runtime.getRuntime();
             var camera = Minecraft.getInstance().gameRenderer.mainCamera();
-            int[] byView = world.renderer().meshesByView(camera.position(), camera.getYRot());
+            int[] byView = world.renderer().meshesByView(camera.position(), camera.yRot());
             EarthPlatformMod.LOGGER.info("cubic perf: {} fps, heap {} MB, {} cubes, {} meshes ({} in view, {} drawn, {} behind rock, {} tested hidden, {} in shadow map, {} draw calls, {} shared buffers {} MB, {} MB used), {} to compile, far {}/{} columns {}% settled ({}% in view) {} MB {} draws ({} of them only where queries pass), {} sent again, {}; {}",
                     Minecraft.getInstance().getFps(), (runtime.totalMemory() - runtime.freeMemory()) >> 20, world.loadedCubes(),
                     world.renderer().meshCount(), byView[0], world.renderer().visibleMeshCount(), world.renderer().caveCulledCount(), world.renderer().occlusionTestedCount(), world.renderer().shadowDrawnCount(), world.renderer().drawCallCount(), world.renderer().regionBufferCount(), world.renderer().regionBufferMegabytes(), world.renderer().regionUsedMegabytes(), world.renderer().pendingCount(), world.far().drawnCount(), world.far().columnCount(),

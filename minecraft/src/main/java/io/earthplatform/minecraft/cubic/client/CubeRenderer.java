@@ -1,9 +1,7 @@
 package io.earthplatform.minecraft.cubic.client;
 
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import io.earthplatform.geography.globe.NamedThreads;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.cubic.Cube;
@@ -30,10 +28,19 @@ import java.util.function.LongFunction;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.DynamicUniforms;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.LightLayer;
@@ -863,8 +870,7 @@ public final class CubeRenderer {
 
     private void drawOpaqueLayers(List<Mesh> meshes, Vec3 position, Matrix4f modelView, Matrix4f projection) {
         for (int i = 0; i < CubeMesher.LAYERS.size(); i++) {
-            RenderType type = CubeMesher.LAYERS.get(i);
-            if (type == RenderType.translucent() || type == RenderType.tripwire()) continue;
+            if (CubeMesher.LAYERS.get(i) == ChunkSectionLayer.TRANSLUCENT) continue;
             draw(i, meshes, position, modelView, projection, false, true);
         }
     }
@@ -914,8 +920,7 @@ public final class CubeRenderer {
         if (translucentPass == LevelPasses.current()) return;
         translucentPass = LevelPasses.current();
         prepare(camera, frustum);
-        draw(CubeMesher.LAYERS.indexOf(RenderType.translucent()), visible, camera.getPosition(), modelView, projection, true, true);
-        draw(CubeMesher.LAYERS.indexOf(RenderType.tripwire()), visible, camera.getPosition(), modelView, projection, true, true);
+        draw(CubeMesher.LAYERS.indexOf(ChunkSectionLayer.TRANSLUCENT), visible, camera.getPosition(), modelView, projection, true, true);
     }
 
     /** Whether the opaque layers are drawn in this pass of the level already. */
@@ -951,56 +956,58 @@ public final class CubeRenderer {
         for (Mesh mesh : retiring.values()) if (shadow.isVisible(mesh.box)) all.add(mesh);
         shadowDrawn = all.size();
         for (int i = 0; i < CubeMesher.LAYERS.size(); i++) {
-            RenderType type = CubeMesher.LAYERS.get(i);
-            if (type == RenderType.translucent() || type == RenderType.tripwire()) continue;
+            if (CubeMesher.LAYERS.get(i) == ChunkSectionLayer.TRANSLUCENT) continue;
             draw(i, all, camera.getPosition(), modelView, projection, false, false);
         }
         all.clear();
     }
 
-    /** {@code conditions}: meshes occlusion culling tested this pass draw only where their box was seen. */
-    private void draw(int layer, List<Mesh> visible, Vec3 camera, Matrix4f modelView, Matrix4f projection, boolean backToFront, boolean conditions) {
-        RenderType type = CubeMesher.LAYERS.get(layer);
+    /** Draws one cube layer through Minecraft 26.2's GPU render-pass API. */
+    private void draw(int layer, List<Mesh> visible, Vec3 camera, Matrix4f modelView,
+                      Matrix4f projection, boolean backToFront, boolean conditions) {
+        if (layer < 0 || layer >= CubeMesher.LAYERS.size()) return;
+        ChunkSectionLayer sectionLayer = CubeMesher.LAYERS.get(layer);
         boolean any = false;
-        for (Mesh mesh : visible) if (mesh.has(layer)) { any = true; break; }
+        for (Mesh mesh : visible) {
+            if (mesh.buffers[layer] != null && mesh.buffers[layer].hasData()) { any = true; break; }
+        }
         if (!any) return;
-        type.setupRenderState();
-        ShaderInstance shader = RenderSystem.getShader();
-        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
-        if (type == RenderType.translucent()) SableWaterOcclusion.setup(shader); // no sea inside a sealed ship's hull
-        shader.apply();
-        Uniform offset = shader.CHUNK_OFFSET;
-        int pass = LevelPasses.current();
-        // Meshes that share buffers by region: a call a buffer, or a run of cubes where the order matters.
-        if (CubeRegions.ON) regions.begin(offset, camera, backToFront);
-        for (int n = 0; n < visible.size(); n++) {
-            Mesh mesh = visible.get(backToFront ? visible.size() - 1 - n : n);
-            CubeRegions.Slice slice = mesh.slices[layer];
-            if (slice != null) {
-                if (conditions && mesh.conditionalPass == pass && mesh.query != 0) regions.drawOnCondition(slice, mesh.query);
-                else regions.draw(slice);
-                continue;
+
+        Minecraft minecraft = Minecraft.getInstance();
+        RenderTarget target = (sectionLayer == ChunkSectionLayer.TRANSLUCENT)
+                ? ChunkSectionLayerGroup.TRANSLUCENT.outputTarget()
+                : ChunkSectionLayerGroup.OPAQUE.outputTarget();
+        GpuTextureView color = RenderSystem.outputColorTextureOverride != null
+                ? RenderSystem.outputColorTextureOverride : target.getColorTextureView();
+        GpuTextureView depth = RenderSystem.outputDepthTextureOverride != null
+                ? RenderSystem.outputDepthTextureOverride : target.getDepthTextureView();
+        var atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
+
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "Earth Platform cube layer " + sectionLayer.label(),
+                color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setPipeline(sectionLayer.pipeline());
+            pass.bindTexture("Sampler0", atlas.getTextureView(), atlas.getSampler());
+            pass.bindTexture("Sampler2", minecraft.gameRenderer.lightmap(),
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+
+            for (int index = 0; index < visible.size(); index++) {
+                Mesh mesh = visible.get(backToFront ? visible.size() - 1 - index : index);
+                CubeBuffer buffer = mesh.buffers[layer];
+                if (buffer == null || !buffer.hasData()) continue;
+
+                GpuBufferSlice section = RenderSystem.getDynamicUniforms().writeChunkSections(
+                        new DynamicUniforms.ChunkSectionInfo(
+                                new Matrix4f(modelView), mesh.x, mesh.y, mesh.z, 1.0F,
+                                atlas.getTextureView().getWidth(0), atlas.getTextureView().getHeight(0)
+                        )
+                )[0];
+                pass.setUniform("ChunkSection", section);
+                buffer.draw(pass);
+                drawCalls++;
             }
-            CubeBuffer buffer = mesh.buffers[layer];
-            if (buffer == null) continue;
-            drawCalls++;
-            if (offset != null) {
-                offset.set((float) (mesh.x - camera.x), (float) (mesh.y - camera.y), (float) (mesh.z - camera.z));
-                offset.upload();
-            }
-            boolean conditional = conditions && mesh.conditionalPass == pass && mesh.query != 0;
-            if (conditional) CubeOcclusion.beginConditional(mesh.query);
-            buffer.draw();
-            if (conditional) CubeOcclusion.endConditional();
         }
-        if (CubeRegions.ON) {
-            regions.end();
-            drawCalls += regions.takeCalls();
-        }
-        if (offset != null) offset.set(0.0F, 0.0F, 0.0F);
-        shader.clear();
-        CubeBuffer.unbind();
-        type.clearRenderState();
     }
 
     /** Block entities with their own renderers (chests, signs, beds...) near the camera. */

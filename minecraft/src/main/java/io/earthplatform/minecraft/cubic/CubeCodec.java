@@ -202,12 +202,12 @@ public final class CubeCodec {
      * yield empty, unknown registry IDs and coordinates outside {@code cubeKey} are dropped safely.
      */
     public static PendingTicks readPendingTicks(CompoundTag tag, long cubeKey) {
-        boolean hasBlocks = tag.contains(BLOCK_TICKS, Tag.TAG_LIST);
-        boolean hasFluids = tag.contains(FLUID_TICKS, Tag.TAG_LIST);
-        if (!hasBlocks && !hasFluids) return PendingTicks.EMPTY;
+        ListTag blockList = tag.getListOrEmpty(BLOCK_TICKS);
+        ListTag fluidList = tag.getListOrEmpty(FLUID_TICKS);
+        if (blockList.isEmpty() && fluidList.isEmpty()) return PendingTicks.EMPTY;
         List<PendingTick<Block>> blocks = List.of();
-        if (hasBlocks) {
-            ListTag list = tag.getListOrEmpty(BLOCK_TICKS);
+        if (!blockList.isEmpty()) {
+            ListTag list = blockList;
             if (!list.isEmpty()) {
                 List<PendingTick<Block>> parsed = new ArrayList<>(list.size());
                 for (Tag raw : list) {
@@ -228,12 +228,12 @@ public final class CubeCodec {
             }
         }
         List<PendingTick<Fluid>> fluids = List.of();
-        if (hasFluids) {
-            ListTag list = tag.getListOrEmpty(FLUID_TICKS);
+        if (!fluidList.isEmpty()) {
+            ListTag list = fluidList;
             if (!list.isEmpty()) {
                 List<PendingTick<Fluid>> parsed = new ArrayList<>(list.size());
                 for (Tag raw : list) {
-                    CompoundTag entry = (CompoundTag) raw;
+                    if (!(raw instanceof CompoundTag entry)) continue;
                     Identifier id = Identifier.tryParse(entry.getStringOr("id", ""));
                     if (id == null) continue;
                     var fluid = BuiltInRegistries.FLUID.getOptional(id);
@@ -303,7 +303,12 @@ public final class CubeCodec {
     }
 
     public static LevelChunkSection readSection(byte[] bytes, Registry<Biome> biomes) {
-        LevelChunkSection section = new LevelChunkSection(biomes);
+        PalettedContainer<BlockState> states = new PalettedContainer<>(
+                Blocks.AIR.defaultBlockState(), Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
+        Holder<Biome> defaultBiome = biomes.getOrThrow(Biomes.PLAINS);
+        PalettedContainer<Holder<Biome>> biomeData = new PalettedContainer<>(
+                defaultBiome, Strategy.createForBiomes(biomes.asHolderIdMap()));
+        LevelChunkSection section = new LevelChunkSection(states, biomeData);
         section.read(new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes)));
         section.recalcBlockCounts();
         return section;

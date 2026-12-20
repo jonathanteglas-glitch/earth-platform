@@ -1,6 +1,11 @@
 package io.earthplatform.minecraft.cubic.play;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import com.mojang.serialization.Codec;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,7 +15,6 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -24,6 +28,9 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  */
 public final class EarthSpawns extends SavedData {
     private static final String NAME = "earthplatform_spawns";
+    private static final Codec<EarthSpawns> CODEC = CompoundTag.CODEC.xmap(EarthSpawns::load, EarthSpawns::save);
+    private static final SavedDataType<EarthSpawns> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath("earthplatform", NAME), EarthSpawns::new, CODEC, DataFixTypes.LEVEL);
     private static final Codec<EarthSpawns> CODEC = CompoundTag.CODEC.xmap(EarthSpawns::load, EarthSpawns::saveTag);
     private static final SavedDataType<EarthSpawns> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("earthplatform", NAME), EarthSpawns::new, CODEC, DataFixTypes.LEVEL);

@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -38,7 +38,7 @@ public final class PortalReturn {
                 || !level.dimension().location().equals(AETHER) || !Platform.INSTANCE.persistentData(entity).contains(AETHER_RETURN)) return false;
         level.getServer().execute(() -> {
             if (entity.isRemoved() || entity.level() != level) return;
-            DimensionTransition back = back(AETHER_RETURN, level, entity);
+            TeleportTransition back = back(AETHER_RETURN, level, entity);
             if (back != null) entity.changeDimension(back);
         });
         return true;
@@ -53,7 +53,7 @@ public final class PortalReturn {
 
     /** The trip back to the remembered Earth portal, or null when the entity didn't come from Earth. */
     @Nullable
-    public static DimensionTransition back(String key, ServerLevel level, Entity entity) {
+    public static TeleportTransition back(String key, ServerLevel level, Entity entity) {
         CompoundTag data = Platform.INSTANCE.persistentData(entity);
         if (!data.contains(key)) return null;
         ServerLevel earth = level.getServer().getLevel(Cubic.LEVEL);
@@ -61,8 +61,8 @@ public final class PortalReturn {
         data.remove(key);
         if (earth == null || portal == null || !(CubicLevel.of(earth) instanceof ServerCubeWorld cubes)) return null;
         cubes.loadAround(portal);
-        return new DimensionTransition(earth, Vec3.atBottomCenterOf(beside(earth, portal)), Vec3.ZERO,
-                entity.getYRot(), entity.getXRot(), DimensionTransition.PLAY_PORTAL_SOUND);
+        return new TeleportTransition(earth, Vec3.atBottomCenterOf(beside(earth, portal)), Vec3.ZERO,
+                entity.getYRot(), entity.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND);
     }
 
     /** A free spot next to the portal, so the player doesn't land back in it. */

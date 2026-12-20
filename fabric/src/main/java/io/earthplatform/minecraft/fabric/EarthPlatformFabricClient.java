@@ -63,7 +63,7 @@ public final class EarthPlatformFabricClient implements ClientModInitializer {
         });
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             EarthPlayClient.createWorld(screen);
-            EarthPlayClient.pauseMenu(screen, Screens.getButtons(screen), Screens.getButtons(screen)::add);
+            EarthPlayClient.pauseMenu(screen, Screens.getWidgets(screen), Screens.getWidgets(screen)::add);
             io.earthplatform.minecraft.cubic.play.client.EarthCreditsScreen.addButton(screen);
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> PerfExportCommand.register(dispatcher));

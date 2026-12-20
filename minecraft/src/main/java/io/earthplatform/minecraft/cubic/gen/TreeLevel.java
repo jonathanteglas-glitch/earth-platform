@@ -6,15 +6,14 @@ import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
@@ -112,10 +112,9 @@ final class TreeLevel implements WorldGenLevel {
     @Override public BiomeManager getBiomeManager() { return biomes; }
     @Override public Holder<Biome> getUncachedNoiseBiome(int qx, int qy, int qz) { return biome; }
     @Override public Holder<Biome> getNoiseBiome(int qx, int qy, int qz) { return biome; }
-    @Override public float getShade(Direction direction, boolean shade) { return 1; }
     @Override public LevelLightEngine getLightEngine() { return light; }
     @Override public int getSkyDarken() { return 0; }
-    @Override public int getMinBuildHeight() { return -64; }
+    @Override public int getMinY() { return -64; }
     @Override public int getHeight() { return 512; }
     @Override public int getSeaLevel() { return -64; }
 
@@ -133,8 +132,7 @@ final class TreeLevel implements WorldGenLevel {
         }
         @Override protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator> codec() { throw new UnsupportedOperationException("tree level"); }
         @Override public void applyCarvers(net.minecraft.server.level.WorldGenRegion region, long seed, net.minecraft.world.level.levelgen.RandomState random,
-                                           BiomeManager biomes, net.minecraft.world.level.StructureManager structures, ChunkAccess chunk,
-                                           net.minecraft.world.level.levelgen.GenerationStep.Carving step) {}
+                                           BiomeManager biomes, net.minecraft.world.level.StructureManager structures, ChunkAccess chunk) {}
         @Override public void buildSurface(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.level.StructureManager structures,
                                            net.minecraft.world.level.levelgen.RandomState random, ChunkAccess chunk) {}
         @Override public void spawnOriginalMobs(net.minecraft.server.level.WorldGenRegion region) {}
@@ -162,6 +160,7 @@ final class TreeLevel implements WorldGenLevel {
     @Override public long getSeed() { return 0; }
     @Override public RandomSource getRandom() { return random; }
     @Override public RegistryAccess registryAccess() { return RegistryAccess.EMPTY; }
+    @Override public EnvironmentAttributeReader environmentAttributes() { return EnvironmentAttributeReader.EMPTY; }
     @Override public FeatureFlagSet enabledFeatures() { return FeatureFlags.VANILLA_SET; }
     @Nullable @Override public LevelData getLevelData() { return null; }
     @Override public DifficultyInstance getCurrentDifficultyAt(BlockPos pos) { return new DifficultyInstance(Difficulty.NORMAL, 0L, 0L, 0f); }
@@ -178,8 +177,8 @@ final class TreeLevel implements WorldGenLevel {
     @Override public void scheduleTick(BlockPos pos, Block block, int delay) {}
     @Override public void scheduleTick(BlockPos pos, Fluid fluid, int delay, TickPriority priority) {}
     @Override public void scheduleTick(BlockPos pos, Fluid fluid, int delay) {}
-    @Override public void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {}
+    @Override public void playSound(@Nullable Entity player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {}
     @Override public void addParticle(ParticleOptions particle, double x, double y, double z, double dx, double dy, double dz) {}
-    @Override public void levelEvent(@Nullable Player player, int type, BlockPos pos, int data) {}
+    @Override public void levelEvent(@Nullable Entity player, int type, BlockPos pos, int data) {}
     @Override public void gameEvent(Holder<GameEvent> event, Vec3 pos, GameEvent.Context context) {}
 }

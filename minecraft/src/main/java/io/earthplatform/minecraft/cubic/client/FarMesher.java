@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -566,8 +567,8 @@ final class FarMesher {
 
     private static volatile TagCache naturalCache;
     private static volatile TagCache foliageCache;
-    private static volatile net.minecraft.core.HolderSet.Named<Block>[] naturalTagSets;
-    private static volatile net.minecraft.core.HolderSet.Named<Block>[] foliageTagSets;
+    private static volatile HolderSet.Named<Block>[] naturalTagSets;
+    private static volatile HolderSet.Named<Block>[] foliageTagSets;
 
     /** Clears cached block-tag lookup tables on resource/datapack reload. */
     static void invalidateTagCaches() {
@@ -576,34 +577,34 @@ final class FarMesher {
     }
 
     @SuppressWarnings("unchecked")
-    private static net.minecraft.core.HolderSet.Named<Block>[] naturalSets() {
+    private static HolderSet.Named<Block>[] naturalSets() {
         var sets = naturalTagSets;
         if (sets != null) return sets;
-        sets = new net.minecraft.core.HolderSet.Named[] {
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.DIRT),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.SAND),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.SNOW),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.ICE),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.BASE_STONE_OVERWORLD),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.TERRACOTTA)
+        sets = new HolderSet.Named[] {
+                BuiltInRegistries.BLOCK.get(BlockTags.DIRT).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.SAND).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.SNOW).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.ICE).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.BASE_STONE_OVERWORLD).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.TERRACOTTA).orElseThrow()
         };
         naturalTagSets = sets;
         return sets;
     }
 
     @SuppressWarnings("unchecked")
-    private static net.minecraft.core.HolderSet.Named<Block>[] foliageSets() {
+    private static HolderSet.Named<Block>[] foliageSets() {
         var sets = foliageTagSets;
         if (sets != null) return sets;
-        sets = new net.minecraft.core.HolderSet.Named[] {
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.LEAVES),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.LOGS)
+        sets = new HolderSet.Named[] {
+                BuiltInRegistries.BLOCK.get(BlockTags.LEAVES).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.LOGS).orElseThrow()
         };
         foliageTagSets = sets;
         return sets;
     }
 
-    private static int tagSetsHash(net.minecraft.core.HolderSet.Named<Block>[] sets) {
+    private static int tagSetsHash(HolderSet.Named<Block>[] sets) {
         int h = 1;
         for (var set : sets) {
             int size = set.size();

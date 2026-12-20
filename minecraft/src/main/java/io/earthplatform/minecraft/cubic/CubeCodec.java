@@ -16,7 +16,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.ticks.TickPriority;
@@ -44,14 +45,14 @@ public final class CubeCodec {
     /** Optional scheduled fluid ticks captured during structure generation, awaiting neighbor-gated dispatch. */
     public static final String FLUID_TICKS = "fluid_ticks";
     private static final Codec<PalettedContainer<BlockState>> STATES = PalettedContainer.codecRW(
-            Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
+            BlockState.CODEC, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY), Blocks.AIR.defaultBlockState());
     private final Codec<PalettedContainerRO<Holder<Biome>>> biomes;
     private final Registry<Biome> biomeRegistry;
 
     public CubeCodec(Registry<Biome> biomeRegistry) {
         this.biomeRegistry = biomeRegistry;
-        this.biomes = PalettedContainer.codecRO(biomeRegistry.asHolderIdMap(), biomeRegistry.holderByNameCodec(),
-                PalettedContainer.Strategy.SECTION_BIOMES, biomeRegistry.getHolderOrThrow(Biomes.PLAINS));
+        this.biomes = PalettedContainer.codecRO(biomeRegistry.holderByNameCodec(),
+                Strategy.createForBiomes(biomeRegistry.asHolderIdMap()), biomeRegistry.getOrThrow(Biomes.PLAINS));
     }
 
     /** One scheduled block or fluid tick captured during structure generation, at an absolute real block position. */
@@ -121,7 +122,7 @@ public final class CubeCodec {
         if (!pendingTicks.blocks().isEmpty()) {
             ListTag list = new ListTag();
             for (PendingTick<Block> tick : pendingTicks.blocks()) {
-                ResourceLocation id = BuiltInRegistries.BLOCK.getKey(tick.type());
+                Identifier id = BuiltInRegistries.BLOCK.getKey(tick.type());
                 if (id == null) continue;
                 list.add(tickTag(id, tick.pos(), tick.delay(), tick.priority()));
             }
@@ -131,7 +132,7 @@ public final class CubeCodec {
             ListTag list = new ListTag();
             for (PendingTick<Fluid> tick : pendingTicks.fluids()) {
                 if (tick.type() == Fluids.EMPTY) continue;
-                ResourceLocation id = BuiltInRegistries.FLUID.getKey(tick.type());
+                Identifier id = BuiltInRegistries.FLUID.getKey(tick.type());
                 if (id == null) continue;
                 list.add(tickTag(id, tick.pos(), tick.delay(), tick.priority()));
             }
@@ -139,7 +140,7 @@ public final class CubeCodec {
         }
     }
 
-    private static CompoundTag tickTag(ResourceLocation id, BlockPos pos, int delay, TickPriority priority) {
+    private static CompoundTag tickTag(Identifier id, BlockPos pos, int delay, TickPriority priority) {
         CompoundTag entry = new CompoundTag();
         entry.putString("id", id.toString());
         entry.putInt("x", pos.getX());
@@ -193,7 +194,7 @@ public final class CubeCodec {
 
     /** Any thread: reads optional pending block/fluid ticks validated against the cube coordinates stored in {@code tag}. */
     public static PendingTicks readPendingTicks(CompoundTag tag) {
-        return readPendingTicks(tag, CubeKey.pack(tag.getInt("x"), tag.getInt("y"), tag.getInt("z")));
+        return readPendingTicks(tag, CubeKey.pack(tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0)));
     }
 
     /**
@@ -201,49 +202,49 @@ public final class CubeCodec {
      * yield empty, unknown registry IDs and coordinates outside {@code cubeKey} are dropped safely.
      */
     public static PendingTicks readPendingTicks(CompoundTag tag, long cubeKey) {
-        boolean hasBlocks = tag.contains(BLOCK_TICKS, Tag.TAG_LIST);
-        boolean hasFluids = tag.contains(FLUID_TICKS, Tag.TAG_LIST);
-        if (!hasBlocks && !hasFluids) return PendingTicks.EMPTY;
+        ListTag blockList = tag.getListOrEmpty(BLOCK_TICKS);
+        ListTag fluidList = tag.getListOrEmpty(FLUID_TICKS);
+        if (blockList.isEmpty() && fluidList.isEmpty()) return PendingTicks.EMPTY;
         List<PendingTick<Block>> blocks = List.of();
-        if (hasBlocks) {
-            ListTag list = tag.getList(BLOCK_TICKS, Tag.TAG_COMPOUND);
+        if (!blockList.isEmpty()) {
+            ListTag list = blockList;
             if (!list.isEmpty()) {
                 List<PendingTick<Block>> parsed = new ArrayList<>(list.size());
                 for (Tag raw : list) {
-                    CompoundTag entry = (CompoundTag) raw;
-                    ResourceLocation id = ResourceLocation.tryParse(entry.getString("id"));
+                    if (!(raw instanceof CompoundTag entry)) continue;
+                    Identifier id = Identifier.tryParse(entry.getStringOr("id", ""));
                     if (id == null) continue;
                     var block = BuiltInRegistries.BLOCK.getOptional(id);
                     if (block.isEmpty()) continue;
-                    int x = entry.getInt("x"), y = entry.getInt("y"), z = entry.getInt("z");
+                    int x = entry.getIntOr("x", 0), y = entry.getIntOr("y", 0), z = entry.getIntOr("z", 0);
                     if (!belongsToCube(cubeKey, x, y, z)) continue;
                     parsed.add(new PendingTick<>(
                             new BlockPos(x, y, z),
                             block.get(),
-                            Math.max(0, entry.getInt("delay")),
-                            TickPriority.byValue(entry.getInt("priority"))));
+                            Math.max(0, entry.getIntOr("delay", 0)),
+                            TickPriority.byValue(entry.getIntOr("priority", 0))));
                 }
                 blocks = parsed;
             }
         }
         List<PendingTick<Fluid>> fluids = List.of();
-        if (hasFluids) {
-            ListTag list = tag.getList(FLUID_TICKS, Tag.TAG_COMPOUND);
+        if (!fluidList.isEmpty()) {
+            ListTag list = fluidList;
             if (!list.isEmpty()) {
                 List<PendingTick<Fluid>> parsed = new ArrayList<>(list.size());
                 for (Tag raw : list) {
-                    CompoundTag entry = (CompoundTag) raw;
-                    ResourceLocation id = ResourceLocation.tryParse(entry.getString("id"));
+                    if (!(raw instanceof CompoundTag entry)) continue;
+                    Identifier id = Identifier.tryParse(entry.getStringOr("id", ""));
                     if (id == null) continue;
                     var fluid = BuiltInRegistries.FLUID.getOptional(id);
                     if (fluid.isEmpty() || fluid.get() == Fluids.EMPTY) continue;
-                    int x = entry.getInt("x"), y = entry.getInt("y"), z = entry.getInt("z");
+                    int x = entry.getIntOr("x", 0), y = entry.getIntOr("y", 0), z = entry.getIntOr("z", 0);
                     if (!belongsToCube(cubeKey, x, y, z)) continue;
                     parsed.add(new PendingTick<>(
                             new BlockPos(x, y, z),
                             fluid.get(),
-                            Math.max(0, entry.getInt("delay")),
-                            TickPriority.byValue(entry.getInt("priority"))));
+                            Math.max(0, entry.getIntOr("delay", 0)),
+                            TickPriority.byValue(entry.getIntOr("priority", 0))));
                 }
                 fluids = parsed;
             }
@@ -263,7 +264,9 @@ public final class CubeCodec {
     /** Any thread: the entity tags saved under a key, or none. */
     public static List<CompoundTag> tags(CompoundTag tag, String key) {
         List<CompoundTag> list = new ArrayList<>();
-        for (Tag entry : tag.getList(key, Tag.TAG_COMPOUND)) list.add((CompoundTag) entry);
+        for (Tag entry : tag.getListOrEmpty(key)) {
+            if (entry instanceof CompoundTag compound) list.add(compound);
+        }
         return list;
     }
 
@@ -273,7 +276,7 @@ public final class CubeCodec {
      * the cube (someone's build) survives instead of the whole cube being regenerated.
      */
     public Decoded read(CompoundTag tag) {
-        return read(tag, CubeKey.pack(tag.getInt("x"), tag.getInt("y"), tag.getInt("z")));
+        return read(tag, CubeKey.pack(tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0)));
     }
 
     /** Any thread: decodes a saved cube tag, validating pending ticks against {@code expectedCubeKey}. */
@@ -288,7 +291,7 @@ public final class CubeCodec {
     }
 
     private static void missing(CompoundTag tag, String error) {
-        EarthPlatformMod.LOGGER.warn("Saved cube [{},{},{}]: {}", tag.getInt("x"), tag.getInt("y"), tag.getInt("z"), error);
+        EarthPlatformMod.LOGGER.warn("Saved cube [{},{},{}]: {}", tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0), error);
     }
 
     public static byte[] sectionBytes(LevelChunkSection section) {
@@ -300,7 +303,12 @@ public final class CubeCodec {
     }
 
     public static LevelChunkSection readSection(byte[] bytes, Registry<Biome> biomes) {
-        LevelChunkSection section = new LevelChunkSection(biomes);
+        PalettedContainer<BlockState> states = new PalettedContainer<>(
+                Blocks.AIR.defaultBlockState(), Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
+        Holder<Biome> defaultBiome = biomes.getOrThrow(Biomes.PLAINS);
+        PalettedContainer<Holder<Biome>> biomeData = new PalettedContainer<>(
+                defaultBiome, Strategy.createForBiomes(biomes.asHolderIdMap()));
+        LevelChunkSection section = new LevelChunkSection(states, biomeData);
         section.read(new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes)));
         section.recalcBlockCounts();
         return section;

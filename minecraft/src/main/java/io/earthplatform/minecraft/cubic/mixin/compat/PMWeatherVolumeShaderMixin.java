@@ -21,8 +21,8 @@ abstract class PMWeatherVolumeShaderMixin {
     @Unique
     private static Vec3 earthplatform$cameraPos() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.gameRenderer != null && mc.gameRenderer.getMainCamera() != null) {
-            return mc.gameRenderer.getMainCamera().getPosition();
+        if (mc.gameRenderer != null && mc.gameRenderer.mainCamera() != null) {
+            return mc.gameRenderer.mainCamera().position();
         }
         return mc.player != null ? mc.player.position() : Vec3.ZERO;
     }

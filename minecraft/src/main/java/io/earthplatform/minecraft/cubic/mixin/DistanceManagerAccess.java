@@ -11,5 +11,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(DistanceManager.class)
 public interface DistanceManagerAccess {
     @Accessor("tickets")
-    Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> earthplatform$tickets();
+    Long2ObjectOpenHashMap<SortedArraySet<Ticket>> earthplatform$tickets();
 }

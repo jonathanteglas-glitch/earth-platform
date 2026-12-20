@@ -2,6 +2,7 @@ package io.earthplatform.minecraft.cubic.gen;
 
 import io.earthplatform.minecraft.cubic.CubeCodec;
 import io.earthplatform.minecraft.cubic.CubeWorld;
+import io.earthplatform.minecraft.EarthPlatformMod;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -13,6 +14,10 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
@@ -28,7 +33,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -39,9 +46,14 @@ import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.Strategy;
+import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -50,6 +62,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.ticks.LevelTickAccess;
@@ -134,14 +147,14 @@ final class StructureLevel implements WorldGenLevel {
     }
 
     StructureLevel(ServerLevel level, Terrain terrain, int shift, int minY, int height, int seaLevel, BlockPos anchor, int lowest, long seed, RandomSource random) {
-        this(level, level.registryAccess().registryOrThrow(Registries.BIOME), terrain, shift, minY, height, seaLevel, anchor, lowest, seed, random);
+        this(level, copyBiomeRegistry(level.registryAccess().lookupOrThrow(Registries.BIOME)), terrain, shift, minY, height, seaLevel, anchor, lowest, seed, random);
     }
 
     StructureLevel(@Nullable ServerLevel level, net.minecraft.core.Registry<Biome> biomeRegistry, Terrain terrain, int shift, int minY, int height, int seaLevel,
                    BlockPos anchor, int lowest, long seed, RandomSource random) {
         this.level = level;
         this.biomeRegistry = biomeRegistry;
-        this.placeholder = new net.minecraft.world.level.chunk.LevelChunkSection(biomeRegistry);
+        this.placeholder = new net.minecraft.world.level.chunk.LevelChunkSection(emptyStates(), defaultBiomes(biomeRegistry));
         this.anchorX = anchor.getX(); this.anchorY = anchor.getY(); this.anchorZ = anchor.getZ();
         this.lowest = Math.max(lowest, CubeWorld.MIN_Y);
         this.terrain = terrain;
@@ -369,8 +382,10 @@ final class StructureLevel implements WorldGenLevel {
 
     @Override public boolean addFreshEntity(Entity entity) {
         shiftEntityTree(entity);
-        CompoundTag tag = new CompoundTag();
-        if (entity.saveAsPassenger(tag)) entities.add(tag);
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(EarthPlatformMod.LOGGER)) {
+            TagValueOutput output = TagValueOutput.createWithContext(reporter, entity.registryAccess());
+            if (entity.saveAsPassenger(output)) entities.add(output.buildResult());
+        }
         return true;
     }
 
@@ -387,8 +402,8 @@ final class StructureLevel implements WorldGenLevel {
     // Chunks, biomes, light ----------------------------------------------------------------------
 
     @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean required) {
-        View view = views.get(ChunkPos.asLong(x, z));
-        if (view == null) views.put(ChunkPos.asLong(x, z), view = new View(x, z));
+        View view = views.get(ChunkPos.pack(x, z));
+        if (view == null) views.put(ChunkPos.pack(x, z), view = new View(x, z));
         return view;
     }
 
@@ -403,13 +418,13 @@ final class StructureLevel implements WorldGenLevel {
 
         View(int cx, int cz) {
             super(new ChunkPos(cx, cz), UpgradeData.EMPTY, placeholders(net.minecraft.world.level.LevelHeightAccessor.create(minY, height).getSectionsCount()), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
-                    new net.minecraft.world.ticks.ProtoChunkTicks<>(), net.minecraft.world.level.LevelHeightAccessor.create(minY, height), biomeRegistry, null);
+                    new net.minecraft.world.ticks.ProtoChunkTicks<>(), net.minecraft.world.level.LevelHeightAccessor.create(minY, height), containerFactory(), null);
             this.rows = new net.minecraft.world.level.chunk.LevelChunkSection[getSectionsCount()];
         }
 
         @Override public net.minecraft.world.level.chunk.LevelChunkSection getSection(int index) {
             net.minecraft.world.level.chunk.LevelChunkSection row = rows[index];
-            if (row == null) rows[index] = row = new Row(getPos().getMinBlockX(), getMinBuildHeight() + index * 16, getPos().getMinBlockZ());
+            if (row == null) rows[index] = row = new Row(getPos().getMinBlockX(), getMinY() + index * 16, getPos().getMinBlockZ());
             return row;
         }
 
@@ -418,7 +433,7 @@ final class StructureLevel implements WorldGenLevel {
             return rows;
         }
 
-        @Override public void markPosForPostprocessing(BlockPos pos) {
+        public void markPosForPostprocessing(BlockPos pos) {
             BlockPos r = real(pos);
             if (inPlacementBounds(r.getY())) postProcess.add(key(r));
         }
@@ -441,6 +456,35 @@ final class StructureLevel implements WorldGenLevel {
         }
     }
 
+    private static Registry<Biome> copyBiomeRegistry(HolderLookup.RegistryLookup<Biome> lookup) {
+        net.minecraft.core.MappedRegistry<Biome> copy =
+                new net.minecraft.core.MappedRegistry<>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        lookup.listElements().forEach(holder ->
+                copy.register(holder.key(), holder.value(), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        return copy.freeze();
+    }
+
+    private PalettedContainerFactory containerFactory() {
+        var blockStrategy = Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY);
+        BlockState defaultState = Blocks.AIR.defaultBlockState();
+        var biomeStrategy = Strategy.createForBiomes(biomeRegistry.asHolderIdMap());
+        Holder<Biome> defaultBiome = biomeRegistry.get(Biomes.PLAINS).map(holder -> (Holder<Biome>) holder).orElseGet(() -> terrain.biome(0, 0, 0));
+        return new PalettedContainerFactory(blockStrategy, defaultState,
+                PalettedContainer.codecRW(BlockState.CODEC, blockStrategy, defaultState),
+                biomeStrategy, defaultBiome,
+                PalettedContainer.codecRO(biomeRegistry.holderByNameCodec(), biomeStrategy, defaultBiome));
+    }
+
+    private static PalettedContainer<BlockState> emptyStates() {
+        return new PalettedContainer<>(Blocks.AIR.defaultBlockState(),
+                Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
+    }
+
+    private static PalettedContainer<Holder<Biome>> defaultBiomes(Registry<Biome> biomes) {
+        Holder<Biome> plains = biomes.get(Biomes.PLAINS).orElseThrow();
+        return new PalettedContainer<>(plains, Strategy.createForBiomes(biomes.asHolderIdMap()));
+    }
+
     private net.minecraft.world.level.chunk.LevelChunkSection[] placeholders(int count) {
         var sections = new net.minecraft.world.level.chunk.LevelChunkSection[count];
         java.util.Arrays.fill(sections, placeholder);
@@ -452,7 +496,7 @@ final class StructureLevel implements WorldGenLevel {
         private final int x0, y0, z0;
 
         Row(int x0, int y0, int z0) {
-            super(biomeRegistry);
+            super(emptyStates(), defaultBiomes(biomeRegistry));
             this.x0 = x0; this.y0 = y0; this.z0 = z0;
         }
 
@@ -475,10 +519,9 @@ final class StructureLevel implements WorldGenLevel {
     @Override public BiomeManager getBiomeManager() { return biomes; }
     @Override public Holder<Biome> getUncachedNoiseBiome(int qx, int qy, int qz) { return terrain.biome(qx << 2, (qy << 2) + shift, qz << 2); }
     @Override public Holder<Biome> getNoiseBiome(int qx, int qy, int qz) { return getUncachedNoiseBiome(qx, qy, qz); }
-    @Override public float getShade(Direction direction, boolean shade) { return 1; }
-    @Override public LevelLightEngine getLightEngine() { return light; }
+        @Override public LevelLightEngine getLightEngine() { return light; }
     @Override public int getSkyDarken() { return 0; }
-    @Override public int getMinBuildHeight() { return minY; }
+    @Override public int getMinY() { return minY; }
     @Override public int getHeight() { return height; }
     @Override public int getSeaLevel() { return seaLevel; }
 
@@ -488,10 +531,11 @@ final class StructureLevel implements WorldGenLevel {
     @Override public long getSeed() { return seed; }
     @Override public RandomSource getRandom() { return random; }
     @Override public RegistryAccess registryAccess() { return level == null ? RegistryAccess.EMPTY : level.registryAccess(); }
+    @Override public EnvironmentAttributeReader environmentAttributes() { return level == null ? EnvironmentAttributeReader.EMPTY : level.environmentAttributes(); }
     @Override public FeatureFlagSet enabledFeatures() { return level.enabledFeatures(); }
     @Override public LevelData getLevelData() { return level.getLevelData(); }
     @Override public DifficultyInstance getCurrentDifficultyAt(BlockPos pos) {
-        return new DifficultyInstance(level.getDifficulty(), level.getDayTime(), 0L, level.getMoonBrightness());
+        return level.getCurrentDifficultyAt(pos);
     }
     @Override public MinecraftServer getServer() { return level.getServer(); }
     @Override public ChunkSource getChunkSource() { return level.getChunkSource(); }
@@ -505,8 +549,8 @@ final class StructureLevel implements WorldGenLevel {
     @Override public void scheduleTick(BlockPos pos, Block block, int delay) { blockTicks.record(pos, block, delay, TickPriority.NORMAL); }
     @Override public void scheduleTick(BlockPos pos, Fluid fluid, int delay, TickPriority priority) { fluidTicks.record(pos, fluid, delay, priority); }
     @Override public void scheduleTick(BlockPos pos, Fluid fluid, int delay) { fluidTicks.record(pos, fluid, delay, TickPriority.NORMAL); }
-    @Override public void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {}
+    @Override public void playSound(@Nullable Entity player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {}
     @Override public void addParticle(ParticleOptions particle, double x, double y, double z, double dx, double dy, double dz) {}
-    @Override public void levelEvent(@Nullable Player player, int type, BlockPos pos, int data) {}
+    @Override public void levelEvent(@Nullable Entity player, int type, BlockPos pos, int data) {}
     @Override public void gameEvent(Holder<GameEvent> event, Vec3 pos, GameEvent.Context context) {}
 }

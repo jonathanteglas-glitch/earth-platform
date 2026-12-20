@@ -129,7 +129,8 @@ public final class ZoomLocalPipe {
         if (!LocalPipe.ENABLED || player == null || dimension == null || player.connection == null) return false;
         if (!CHANNELS.containsKey(dimension) || isBypassDisabled()) return false;
         if (Platform.INSTANCE.channel(player) != null) return false;
-        return player.server == null || player.server.isSingleplayerOwner(player.getGameProfile());
+        var server = player.level().getServer();
+        return server == null || server.isSingleplayerOwner(player.nameAndId());
     }
 
     /** Server thread: enqueues a zoom plan in FIFO order ahead of its tiles. */

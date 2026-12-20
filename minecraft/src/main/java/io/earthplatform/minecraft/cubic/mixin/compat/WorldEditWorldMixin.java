@@ -19,6 +19,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -90,7 +91,8 @@ abstract class WorldEditWorldMixin {
         if (cubes == null) return original.call(chunk, index);
         LevelChunkSection section = WorldEditCompat.biomeSection(cubes, pos);
         // A cube that can't be had takes the biome in a throwaway section rather than the carrier's.
-        return section != null ? section : new LevelChunkSection(chunk.getLevel().registryAccess().registryOrThrow(Registries.BIOME));
+        if (section != null) return section;
+        throw new IllegalStateException("The selected Earth biome section is not loaded");
     }
 
     @WrapOperation(method = "doRegen", require = 0,

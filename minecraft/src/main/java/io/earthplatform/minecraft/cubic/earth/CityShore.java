@@ -184,7 +184,7 @@ final class CityShore {
             } else if ((f & POOL) != 0) {
                 if (terrain.water(x,z) > y) continue;
                 boolean edge = distanceMissing(map,x,z,POOL,1) <= 1;
-                c = new Column(y,y-3,y, y-1,edge ? Kind.POOL_EDGE : Kind.POOL,false,WHITE_CONCRETE);
+                c = new Column(y,y-3,y, y-1,edge ? Kind.POOL_EDGE : Kind.POOL,false,CONCRETE.white());
             } else {
                 int coast = distance(map,x,z,OCEAN,6);
                 boolean quay = coast <= 3 && y >= SEA-1 && y <= SEA+6
@@ -468,7 +468,7 @@ final class CityShore {
                 return (y <= water ? WATER : AIR).defaultBlockState();
             }
             if (kind == Kind.POOL || kind == Kind.POOL_EDGE) {
-                if (y <= bed || kind == Kind.POOL_EDGE && y <= surface) return WHITE_CONCRETE.defaultBlockState();
+                if (y <= bed || kind == Kind.POOL_EDGE && y <= surface) return CONCRETE.white().defaultBlockState();
                 return (y <= water ? WATER : AIR).defaultBlockState();
             }
             if (y > surface) return AIR.defaultBlockState();

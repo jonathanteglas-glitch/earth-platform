@@ -28,7 +28,7 @@ abstract class CubicSunBurnMixin {
         int raw = level.hasChunkAt(self.getBlockX(), self.getBlockZ()) ? level.getMaxLocalRawBrightness(eye, darken) : 0;
         float norm = (float) raw / 15.0F;
         float brightness = Mth.lerp(level.dimensionType().ambientLight(), norm / (4.0F - 3.0F * norm), 1.0F);
-        boolean sheltered = self.isInWaterRainOrBubble() || self.isInPowderSnow || self.wasInPowderSnow;
+        boolean sheltered = (self.isInWater() || level.isRainingAt(eye)) || self.isInPowderSnow || self.wasInPowderSnow;
         result.setReturnValue(brightness > 0.5F && self.getRandom().nextFloat() * 30.0F < (brightness - 0.4F) * 2.0F
                 && !sheltered && level.canSeeSky(eye));
     }

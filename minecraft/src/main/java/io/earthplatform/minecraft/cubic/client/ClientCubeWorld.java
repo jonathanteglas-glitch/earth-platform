@@ -40,7 +40,7 @@ public final class ClientCubeWorld extends CubeWorld {
         // Shared reads: Flywheel's workers read blocks and light while they build and relight machines.
         super(level, true);
         this.client = level;
-        this.biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        this.biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         this.localPipeToken = LocalPipe.attach(level.dimension(), () -> Minecraft.getInstance().execute(this::drainLocalPipe));
         this.renderer = new CubeRenderer(this);
         this.far = new FarRenderer(this);
@@ -116,7 +116,7 @@ public final class ClientCubeWorld extends CubeWorld {
         Cube cube = new Cube(x, y, z, section);
         adopt(cube);
         for (CompoundTag tag : blockEntities) {
-            BlockEntity entity = getBlockEntity(new BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z")), true);
+            BlockEntity entity = getBlockEntity(new BlockPos(tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0)), true);
             if (entity != null) Platform.INSTANCE.handleUpdateTag(entity, tag, client.registryAccess());
         }
         renderer.cubeArrived(cube.key);
@@ -217,11 +217,11 @@ public final class ClientCubeWorld extends CubeWorld {
      */
     public void checkResources() {
         var options = net.minecraft.client.Minecraft.getInstance().options;
-        int now = options.graphicsMode().get().getId() | (options.ambientOcclusion().get() ? 8 : 0) | options.biomeBlendRadius().get() << 4;
+        int now = options.graphicsPreset().get().ordinal() | (options.ambientOcclusion().get() ? 8 : 0) | options.biomeBlendRadius().get() << 4;
         // Sprites are made anew by every stitch, so a different object here means a different atlas layout.
         Object mark;
         try {
-            mark = FarFaces.sprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/stone"));
+            mark = FarFaces.sprite(net.minecraft.resources.Identifier.withDefaultNamespace("block/stone"));
         } catch (RuntimeException midReload) {
             return;
         }

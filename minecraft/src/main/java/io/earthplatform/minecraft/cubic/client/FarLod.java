@@ -1,6 +1,6 @@
 package io.earthplatform.minecraft.cubic.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.platform.Loader;
@@ -197,7 +197,7 @@ public final class FarLod {
         projected = false;
         refreshPassDepthRange();
         if (!defined || depth == 0) return;
-        var target = Minecraft.getInstance().getMainRenderTarget();
+        var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         if (target.width != width || target.height != height) resize(target.width, target.height);
         int bound = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
         GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, clearFramebuffer);
@@ -213,7 +213,7 @@ public final class FarLod {
         if (mc != null && mc.gameRenderer != null) {
             ClientCubeWorld world = ClientCubeWorld.current();
             if (world != null) {
-                var pos = mc.gameRenderer.getMainCamera().getPosition();
+                var pos = mc.gameRenderer.mainCamera().position();
                 world.far().altitudeDepthRange(pos.x, pos.y, pos.z, passDepthBounds);
                 passClearance = passDepthBounds[0];
                 passFar = (float) passDepthBounds[1];
@@ -235,7 +235,7 @@ public final class FarLod {
     private static void clear() {
         boolean[] mask = colourMask();
         GL11C.glColorMask(true, true, true, true);
-        RenderSystem.depthMask(true);
+        GL11C.glDepthMask(true);
         GL30C.glClearBufferfv(GL11C.GL_DEPTH, 0, new float[] {1.0F});
         GL30C.glClearBufferfv(GL11C.GL_COLOR, 1, new float[] {1.0F, 1.0F, 1.0F, 1.0F});
         GL11C.glColorMask(mask[0], mask[1], mask[2], mask[3]);
@@ -293,7 +293,7 @@ public final class FarLod {
      * the far shader reads, so far terrain stays behind whatever the game drew.
      */
     static void beginDraw(Matrix4fc view, double x, double y, double z, @Nullable FarShaders.PackPatch patch, List<Integer> voxyBuffers) {
-        var target = Minecraft.getInstance().getMainRenderTarget();
+        var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         if (depth == 0 || target.width != width || target.height != height) resize(target.width, target.height);
         drawnFrom = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
         int colour = attached(GL11C.glGetInteger(GL20C.GL_DRAW_BUFFER0));
@@ -318,7 +318,7 @@ public final class FarLod {
             }
         }
         GL20C.glDrawBuffers(targets(true, true));
-        previousActive = GlStateManager._getActiveTexture();
+        previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         bind(VANILLA_UNIT, gameDepth);
         bind(SCRATCH_UNIT, shadows);
         GlStateManager._activeTexture(previousActive);
@@ -346,7 +346,7 @@ public final class FarLod {
     private static void sun() {
         var level = Minecraft.getInstance().level;
         if (level == null) { sunUp = false; return; }
-        float day = level.getTimeOfDay(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        float day = net.minecraft.util.Mth.frac((float) ((level.getDefaultClockTime() + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) / 24000.0));
         float tilt = ShaderBlocks.IRIS ? FarLodIris.sunPathRotation() : 0.0F;
         // The sky turns about the east-west axis; a pack can tilt that path about the north-south one.
         sunWorld.set(0.0F, 1.0F, 0.0F).rotateX((float) Math.toRadians(day * 360.0F))
@@ -439,7 +439,7 @@ public final class FarLod {
         boolean depthTest = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST);
         int depthFunc = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
         boolean depthMask = GL11C.glGetBoolean(GL11C.GL_DEPTH_WRITEMASK);
-        int active = GlStateManager._getActiveTexture();
+        int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, waterFramebuffer);
         GL11C.glEnable(GL11C.GL_DEPTH_TEST);
         GL11C.glDepthFunc(GL11C.GL_ALWAYS);
@@ -633,7 +633,7 @@ public final class FarLod {
         waterDepth = attached(GL30C.GL_DEPTH_ATTACHMENT);
         if (waterFrom == 0 || waterDepth == 0) return false;
         int program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
-        previousActive = GlStateManager._getActiveTexture();
+        previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         boolean depthTest = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST);
         int depthFunc = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
         boolean depthMask = GL11C.glGetBoolean(GL11C.GL_DEPTH_WRITEMASK);
@@ -747,7 +747,7 @@ public final class FarLod {
         height = newHeight;
         shadowWidth = Math.max(1, newWidth / 2);
         shadowHeight = Math.max(1, newHeight / 2);
-        int active = GlStateManager._getActiveTexture();
+        int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
         int bound2d = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
         if (depth == 0) depth = GL11C.glGenTextures();
@@ -884,7 +884,7 @@ public final class FarLod {
         void save() {
             program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
             framebuffer = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
-            active = GlStateManager._getActiveTexture();
+            active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
             depthTest = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST);
             depthFunc = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
             depthMask = GL11C.glGetBoolean(GL11C.GL_DEPTH_WRITEMASK);

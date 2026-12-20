@@ -30,7 +30,9 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -44,6 +46,7 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -59,8 +62,8 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -73,6 +76,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -163,6 +167,9 @@ final class VanillaStructures {
     private final List<Kind> kinds;
     /** Each structure's decoration step and index within it, from which vanilla seeds its placement. */
     private final Map<Structure, int[]> seeding = new HashMap<>();
+    /** Stable identifiers for structures, built from the registry lookup's keyed holders. */
+    private final Map<Structure, Identifier> structureIds = new IdentityHashMap<>();
+    private final Map<Structure, Holder<Structure>> structureHolders = new IdentityHashMap<>();
     private final Generations<Optional<Start>> starts = new Generations<>(16384);
     /** Single-flight deduplication for cold start computations so concurrent workers never re-run the same start. */
     private final ConcurrentHashMap<Long, CompletableFuture<Optional<Start>>> computingStarts = new ConcurrentHashMap<>();
@@ -220,19 +227,20 @@ final class VanillaStructures {
                       boolean generate, Host host, long seed) {
         this.level = level;
         this.registries = registries;
-        this.biomeRegistry = level != null
-                ? level.registryAccess().registryOrThrow(Registries.BIOME)
-                : registries.registry(Registries.BIOME).orElse(null);
+        HolderLookup.RegistryLookup<Biome> biomeLookup = (level != null ? level.registryAccess() : registries)
+                .lookup(Registries.BIOME).orElse(null);
+        this.biomeRegistry = copyBiomeRegistry(biomeLookup);
         this.host = host;
         this.seed = seed;
         this.randomState = randomState;
         this.generate = generate;
         this.onServerThread = level == null ? () -> false : () -> level.getServer() != null && level.getServer().isSameThread();
-        Registry<StructureSet> sets = registries.registryOrThrow(Registries.STRUCTURE_SET);
-        this.state = ChunkGeneratorStructureState.createForFlat(randomState, seed, new FrameBiomes(0), sets.holders().map(h -> (Holder<StructureSet>) h));
+        HolderLookup.RegistryLookup<StructureSet> sets = registries.lookupOrThrow(Registries.STRUCTURE_SET);
+        this.state = ChunkGeneratorStructureState.createForFlat(randomState, seed, new FrameBiomes(0),
+                sets.listElements().map(h -> (Holder<StructureSet>) h));
         List<Kind> found = new ArrayList<>();
         for (Holder<StructureSet> set : state.possibleStructureSets()) {
-            String id = set.unwrapKey().map(k -> k.location().toString()).orElse("");
+            String id = set.unwrapKey().map(k -> k.identifier().toString()).orElse("");
             StructurePlacement placement = set.value().placement();
             StructurePlacement.ExclusionZone apart = null;
             if (placement instanceof ConcentricRingsStructurePlacement) placement = strongholdGrid();
@@ -249,11 +257,14 @@ final class VanillaStructures {
                     apart, deep(id, set.value()), FLOOR_RELATIVE.contains(id)));
         }
         this.kinds = List.copyOf(found);
-        long added = found.stream().filter(k -> !k.set.unwrapKey().map(key -> key.location().getNamespace().equals("minecraft")).orElse(false)).count();
+        long added = found.stream().filter(k -> !k.set.unwrapKey().map(key -> key.identifier().getNamespace().equals("minecraft")).orElse(false)).count();
         if (added > 0) LOGGER.info("Cubic world: {} structure sets from other mods, {} placed by their own rules, {} at vanilla depths",
                 added, found.stream().filter(k -> k.spread == null).count(), found.stream().filter(k -> k.deep && !DEEP.contains(k.set.getRegisteredName())).count());
         Map<Integer, Integer> counts = new HashMap<>();
-        for (Structure structure : registries.registryOrThrow(Registries.STRUCTURE)) {
+        for (Holder.Reference<Structure> holder : registries.lookupOrThrow(Registries.STRUCTURE).listElements().toList()) {
+            Structure structure = holder.value();
+            structureIds.put(structure, holder.key().identifier());
+            structureHolders.put(structure, holder);
             int step = structure.step().ordinal();
             seeding.put(structure, new int[]{step, counts.merge(step, 1, Integer::sum) - 1});
         }
@@ -350,7 +361,7 @@ final class VanillaStructures {
                 Set<Integer> written = new java.util.HashSet<>();
                 for (short at : patch.at) written.add((int) at);
                 if (!blockEntities.isEmpty()) {
-                    blockEntities.removeIf(tag -> written.contains((tag.getInt("y") & 15) << 8 | (tag.getInt("z") & 15) << 4 | tag.getInt("x") & 15));
+                    blockEntities.removeIf(tag -> written.contains((tag.getIntOr("y", 0) & 15) << 8 | (tag.getIntOr("z", 0) & 15) << 4 | tag.getIntOr("x", 0) & 15));
                 }
                 if (blockTicks != null && !blockTicks.isEmpty()) {
                     blockTicks.removeIf(t -> written.contains((t.y() & 15) << 8 | (t.z() & 15) << 4 | t.x() & 15));
@@ -403,8 +414,8 @@ final class VanillaStructures {
             for (int rz = Math.floorDiv(cz - radius, spacing); rz <= Math.floorDiv(cz + radius, spacing); rz++)
                 for (int rx = Math.floorDiv(cx - radius, spacing); rx <= Math.floorDiv(cx + radius, spacing); rx++) {
                     ChunkPos chunk = kind.spread.getPotentialStructureChunk(seed, rx * spacing, rz * spacing);
-                    long d = (long) (chunk.x - cx) * (chunk.x - cx) + (long) (chunk.z - cz) * (chunk.z - cz);
-                    if (d <= (long) radius * radius) candidates.add(new long[]{d, kind.index, chunk.x, chunk.z});
+                    long d = (long) (chunk.x() - cx) * (chunk.x() - cx) + (long) (chunk.z() - cz) * (chunk.z() - cz);
+                    if (d <= (long) radius * radius) candidates.add(new long[]{d, kind.index, chunk.x(), chunk.z()});
                 }
         }
         candidates.sort(java.util.Comparator.comparingLong(c -> c[0]));
@@ -463,7 +474,7 @@ final class VanillaStructures {
      */
     List<StructureStart> startsAt(int cx, int cz, @Nullable Predicate<Structure> wanted, boolean probe) {
         if (!generate) return List.of();
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         boolean server = onServerThread.getAsBoolean();
         List<Start> knownLaid = known.get(key);
         List<Start> laid = knownLaid != null ? knownLaid : columns.get(key); // laid out when the column's cubes generated or loaded
@@ -521,7 +532,7 @@ final class VanillaStructures {
     }
 
     private List<StructureStart> startsLaidOut(int cx, int cz, boolean settle) {
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         List<Start> laid = columns.get(key);
         if (laid == null) laid = known.get(key);
         if (laid == null) {
@@ -568,7 +579,7 @@ final class VanillaStructures {
      */
     void warm(int cx, int cz) {
         if (!generate || closed) return;
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         if (backingOff(key)) return;
         List<Start> knownLaid = known.get(key);
         List<Start> laid = knownLaid != null ? knownLaid : columns.get(key);
@@ -587,7 +598,7 @@ final class VanillaStructures {
      */
     boolean ready(int cx, int cz) {
         if (!generate || closed) return true;
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         List<Start> knownLaid = known.get(key);
         List<Start> laid = knownLaid != null ? knownLaid : columns.get(key);
         if (laid != null && allRealStartsPresent(laid)) {
@@ -618,7 +629,7 @@ final class VanillaStructures {
     int queued() { return queued.get(); }
 
     /** Whether a chunk column's starts are laid out and published. For tests. */
-    boolean laidOut(int cx, int cz) { return known.get(ChunkPos.asLong(cx, cz)) != null; }
+    boolean laidOut(int cx, int cz) { return known.get(ChunkPos.pack(cx, cz)) != null; }
 
     /**
      * Lays something out aside for the server thread, once per key and at most {@link #MOST_QUEUED}
@@ -758,7 +769,7 @@ final class VanillaStructures {
         } catch (RuntimeException | LinkageError failure) {
             if (copyFailed.compareAndSet(false, true))
                 LOGGER.warn("Cubic world: a start of {} could not be copied to real heights; lookups see it at its layout's depth",
-                        registries.registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure()), failure);
+                        structureId(start.getStructure()), failure);
             return null;
         }
         if (copy == null || !copy.isValid() || copy.getPieces().size() != start.getPieces().size()) return null;
@@ -780,8 +791,11 @@ final class VanillaStructures {
         Frame frame = new Frame(deep || relative ? host.floor(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ()) - 64 : 0, deep);
         StructureStart made;
         synchronized (STARTS) {
-            made = structure.generate(registries, frame, frame.getBiomeSource(), randomState, level == null ? null : level.getStructureManager(),
-                    seed, chunk, 0, frame.heights, biome -> true);
+            Holder<Structure> selected = structureHolders.get(structure);
+            if (selected == null) return StructureStart.INVALID_START;
+            StructureTemplateManager templates = level == null ? null : level.getStructureManager();
+            made = structure.generate(selected, level == null ? Level.OVERWORLD : level.dimension(), registries,
+                    frame, frame.getBiomeSource(), randomState, templates, seed, chunk, 0, frame.heights, biome -> true);
         }
         if (!made.isValid()) return null;
         return frame.shift == 0 ? made : moved(made, chunk, frame.shift);
@@ -806,7 +820,7 @@ final class VanillaStructures {
             int blocks = 0, entities = 0;
             for (Patch patch : overlay.values()) { blocks += patch.at.length; entities += patch.entities.size(); }
             Patch here = overlay.get(cube);
-            text.append(registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()))
+            text.append(structureId(start.start.getStructure()))
                     .append(" box ").append(start.start.getBoundingBox().moved(0, start.frame.shift, 0))
                     .append(": ").append(blocks).append(" blocks, ").append(entities).append(" entities, ")
                     .append(here == null ? 0 : here.at.length).append(" here, by cube y in this column:");
@@ -859,7 +873,7 @@ final class VanillaStructures {
     /** The starts reaching a chunk column, in a fixed order. */
     private List<Start> column(int cx, int cz) {
         if (!generate) return List.of();
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         List<Start> cached = columns.get(key);
         if (cached != null) return cached;
         if (isReentrantStart()) return reaching(cx, cz, kind -> true);
@@ -889,9 +903,9 @@ final class VanillaStructures {
             for (int rz = Math.floorDiv(cz - REACH, spacing); rz <= Math.floorDiv(cz + REACH, spacing); rz++)
                 for (int rx = Math.floorDiv(cx - REACH, spacing); rx <= Math.floorDiv(cx + REACH, spacing); rx++) {
                     ChunkPos chunk = kind.spread.getPotentialStructureChunk(seed, rx * spacing, rz * spacing);
-                    if (Math.abs(chunk.x - cx) > REACH || Math.abs(chunk.z - cz) > REACH) continue;
-                    if (!startsIn(kind, chunk.x, chunk.z)) continue;
-                    Start start = start(kind, chunk.x, chunk.z);
+                    if (Math.abs(chunk.x() - cx) > REACH || Math.abs(chunk.z() - cz) > REACH) continue;
+                    if (!startsIn(kind, chunk.x(), chunk.z())) continue;
+                    Start start = start(kind, chunk.x(), chunk.z());
                     if (start != null && start.reach.intersects(x0, z0, x0 + 15, z0 + 15)) found.add(start);
                 }
         }
@@ -1186,8 +1200,11 @@ final class VanillaStructures {
         synchronized (STARTS) {
             // After waiting for the lock, behind other worlds' layouts: a closed world's lays nothing out.
             if (closed) throw new java.util.concurrent.CancellationException("cubic world closed");
-            return structure.generate(registries, frame, frame.getBiomeSource(), randomState, level == null ? null : level.getStructureManager(),
-                    seed, chunk, 0, frame.heights, biomes);
+            Holder<Structure> selected = structureHolders.get(structure);
+            if (selected == null) return StructureStart.INVALID_START;
+            StructureTemplateManager templates = level == null ? null : level.getStructureManager();
+            return structure.generate(selected, level == null ? Level.OVERWORLD : level.dimension(), registries,
+                    frame, frame.getBiomeSource(), randomState, templates, seed, chunk, 0, frame.heights, biomes);
         }
     }
 
@@ -1226,7 +1243,7 @@ final class VanillaStructures {
                 throw e;
             }
             LOGGER.warn("Cubic world: structure {} failed to place at chunk {}, {}",
-                    registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()), start.chunkX, start.chunkZ, e);
+                    structureId(start.start.getStructure()), start.chunkX, start.chunkZ, e);
             Long2ObjectOpenHashMap<Patch> empty = new Long2ObjectOpenHashMap<>();
             if (start.frame.shift == 0) realStarts.put(key, start.start);
             overlayCache.put(key, empty);
@@ -1276,21 +1293,34 @@ final class VanillaStructures {
                     return copy;
                 }
                 LOGGER.debug("Cubic world: NBT clone of {} at {}, {} was incomplete (expected {} pieces, got {}); regenerating fresh start",
-                        registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()),
+                        structureId(start.start.getStructure()),
                         start.chunkX, start.chunkZ, start.start.getPieces().size(),
                         copy == null ? 0 : copy.getPieces().size());
             } catch (RuntimeException | LinkageError failure) {
                 LOGGER.debug("Cubic world: could not NBT-clone start of {} at {}, {}; regenerating fresh start",
-                        registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()),
+                        structureId(start.start.getStructure()),
                         start.chunkX, start.chunkZ, failure);
             }
         }
         Start regenerated = makeStart(kinds.get(start.kind), start.chunkX, start.chunkZ);
         if (regenerated != null && regenerated.start.isValid()) return regenerated.start;
         LOGGER.warn("Cubic world: could not clone or regenerate start of {} at {}, {}; skipping overlay to keep cached start pristine",
-                registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()),
+                structureId(start.start.getStructure()),
                 start.chunkX, start.chunkZ);
         return null;
+    }
+
+    private Identifier structureId(Structure structure) {
+        return structureIds.getOrDefault(structure, Identifier.withDefaultNamespace("unknown"));
+    }
+
+    private static Registry<Biome> copyBiomeRegistry(@Nullable HolderLookup.RegistryLookup<Biome> lookup) {
+        if (lookup == null) return null;
+        net.minecraft.core.MappedRegistry<Biome> copy =
+                new net.minecraft.core.MappedRegistry<>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        lookup.listElements().forEach(holder ->
+                copy.register(holder.key(), holder.value(), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        return copy.freeze();
     }
 
     @Nullable private volatile Registry<Biome> fallbackBiomes;
@@ -1303,7 +1333,7 @@ final class VanillaStructures {
         int[] idx = {0};
         host.possibleBiomes().forEach(h -> {
             var key = h.unwrapKey().orElseGet(() -> net.minecraft.resources.ResourceKey.create(Registries.BIOME,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("test", "biome_" + idx[0]++)));
+                    Identifier.fromNamespaceAndPath("test", "biome_" + idx[0]++)));
             if (!reg.containsKey(key)) reg.register(key, h.value(), net.minecraft.core.RegistrationInfo.BUILT_IN);
         });
         reg.freeze();
@@ -1510,16 +1540,16 @@ final class VanillaStructures {
             states.computeIfAbsent(cube, k -> new ArrayList<>()).add(entry.getValue());
         }
         for (CompoundTag tag : world.blockEntityTags()) {
-            int y = tag.getInt("y");
+            int y = tag.getIntOr("y", 0);
             if (!CubeWorld.inRange(y)) continue;
-            long cube = SectionPos.asLong(tag.getInt("x") >> 4, y >> 4, tag.getInt("z") >> 4);
+            long cube = SectionPos.asLong(tag.getIntOr("x", 0) >> 4, y >> 4, tag.getIntOr("z", 0) >> 4);
             allCubes.add(cube);
             blockEntities.computeIfAbsent(cube, k -> new ArrayList<>()).add(tag);
         }
         for (CompoundTag tag : world.entities) {
-            ListTag pos = tag.getList("Pos", Tag.TAG_DOUBLE);
+            ListTag pos = tag.getListOrEmpty("Pos");
             if (pos.size() != 3) continue;
-            int x = (int) Math.floor(pos.getDouble(0)), y = (int) Math.floor(pos.getDouble(1)), z = (int) Math.floor(pos.getDouble(2));
+            int x = (int) Math.floor(pos.getDoubleOr(0, 0.0)), y = (int) Math.floor(pos.getDoubleOr(1, 0.0)), z = (int) Math.floor(pos.getDoubleOr(2, 0.0));
             if (!CubeWorld.inRange(y)) continue;
             long cube = SectionPos.asLong(x >> 4, y >> 4, z >> 4);
             allCubes.add(cube);
@@ -1680,8 +1710,8 @@ final class VanillaStructures {
         @Override public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heights, RandomState random) {
             int ground = host.ground(x, z), water = host.water(x, z);
             // Down to the bottom of a shifted frame, so searches down a column find rock, not air; plain stone deep down.
-            int lo = shift != 0 ? heights.getMinBuildHeight() : Math.max(heights.getMinBuildHeight(), ground - 128);
-            int hi = Math.min(heights.getMaxBuildHeight(), Math.max(ground, water) - shift + 32);
+            int lo = shift != 0 ? heights.getMinY() : Math.max(heights.getMinY(), ground - 128);
+            int hi = Math.min(heights.getMaxY(), Math.max(ground, water) - shift + 32);
             BlockState[] states = new BlockState[Math.max(0, hi - lo)];
             for (int i = 0; i < states.length; i++) {
                 int y = lo + i + shift;
@@ -1694,7 +1724,7 @@ final class VanillaStructures {
         @Override public int getMinY() { return minY; }
         @Override public int getGenDepth() { return height; }
         @Override protected MapCodec<? extends ChunkGenerator> codec() { throw new UnsupportedOperationException("cubic structure frame"); }
-        @Override public void applyCarvers(WorldGenRegion region, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk, GenerationStep.Carving step) {}
+        @Override public void applyCarvers(WorldGenRegion region, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk) {}
         @Override public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) {}
         @Override public void spawnOriginalMobs(WorldGenRegion region) {}
         @Override public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {

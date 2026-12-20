@@ -9,7 +9,6 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -58,14 +57,18 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
+import net.minecraft.core.HolderSet;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.attribute.EnvironmentAttributeMap;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -99,10 +102,13 @@ final class ModOres {
     private static final int VANILLA_MIN = -64, VANILLA_HEIGHT = 384;
     /** Default overworld dimension type when no live {@link ServerLevel} has been attached yet (e.g. unit tests). */
     static final DimensionType DEFAULT_DIMENSION_TYPE = new DimensionType(
-            OptionalLong.empty(), true, false, false, true, 1.0, true, false,
+            false, true, false, false, 1.0,
             VANILLA_MIN, VANILLA_HEIGHT, VANILLA_HEIGHT,
-            BlockTags.INFINIBURN_OVERWORLD, BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0f,
-            new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0));
+            HolderSet.direct(java.util.stream.StreamSupport.stream(
+                    BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.INFINIBURN_OVERWORLD).spliterator(), false).toList()), 0.0f,
+            new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
+            DimensionType.Skybox.OVERWORLD, CardinalLighting.Type.DEFAULT,
+            EnvironmentAttributeMap.EMPTY, HolderSet.empty(), java.util.Optional.empty());
     /**
      * How many chunks out a vein is allowed to reach. Layered stones (ochrum and its kin) are
      * about 32 blocks across, so a chunk two away can still drop a block in this one.
@@ -130,8 +136,8 @@ final class ModOres {
         this.biomes = biomes;
         this.registries = new RegistryAccess.ImmutableRegistryAccess(List.of(biomes));
         this.dimensionType = DEFAULT_DIMENSION_TYPE;
-        Holder<Biome> plains = biomes.getHolder(Biomes.PLAINS).orElse(null);
-        this.anyBiome = plains != null ? plains : biomes.holders().findFirst().orElseThrow();
+        Holder<Biome> plains = biomes.get(Biomes.PLAINS).orElse(null);
+        this.anyBiome = plains != null ? plains : biomes.listElements().findFirst().orElseThrow();
         this.generator = new OreGenerator();
     }
 
@@ -202,7 +208,7 @@ final class ModOres {
     }
 
     private List<Drop> drops(int chunkX, int chunkZ, int index, Added ore, int chunkFloor) {
-        long chunkKey = ChunkPos.asLong(chunkX, chunkZ);
+        long chunkKey = ChunkPos.pack(chunkX, chunkZ);
         ConcurrentHashMap<Integer, List<Drop>> byOre = placed.get(chunkKey);
         if (byOre == null) byOre = placed.putIfAbsent(chunkKey, new ConcurrentHashMap<>());
         return byOre.computeIfAbsent(index, key -> generate(chunkX, chunkZ, index, ore, chunkFloor));
@@ -251,19 +257,19 @@ final class ModOres {
         boolean restrict = tagsBound();
         Map<PlacedFeature, Set<Biome>> biomesByFeature = new IdentityHashMap<>();
         List<Added> found = new ArrayList<>();
-        for (Holder<Biome> biome : biomes.holders().toList()) {
+        for (Holder<Biome> biome : biomes.listElements().map(holder -> (Holder<Biome>) holder).toList()) {
             if (restrict && !biome.is(BiomeTags.IS_OVERWORLD)) continue;
             var steps = biome.value().getGenerationSettings().features();
             if (steps.size() <= oreStep) continue;
             for (Holder<PlacedFeature> placed : steps.get(oreStep)) {
                 PlacedFeature feature = placed.value();
-                String namespace = placed.unwrapKey().map(key -> key.location().getNamespace()).orElse("");
+                String namespace = placed.unwrapKey().map(key -> key.identifier().getNamespace()).orElse("");
                 if (namespace.equals("minecraft") || namespace.equals(EarthPlatformMod.MOD_ID)) continue;
                 Set<Biome> allowed = biomesByFeature.get(feature);
                 if (allowed == null) {
                     allowed = Collections.newSetFromMap(new IdentityHashMap<>());
                     biomesByFeature.put(feature, allowed);
-                    String name = placed.unwrapKey().map(key -> key.location().toString()).orElse(featureName(feature));
+                    String name = placed.unwrapKey().map(key -> key.identifier().toString()).orElse(featureName(feature));
                     found.add(new Added(feature, name, allowed, new AtomicBoolean()));
                 }
                 allowed.add(biome.value());
@@ -279,7 +285,7 @@ final class ModOres {
      */
     private boolean tagsBound() {
         try {
-            return biomes.holders().anyMatch(biome -> biome.is(BiomeTags.IS_OVERWORLD));
+            return biomes.listElements().anyMatch(biome -> biome.is(BiomeTags.IS_OVERWORLD));
         } catch (IllegalStateException unbound) {
             return false;
         }
@@ -387,7 +393,7 @@ final class ModOres {
         @Nullable @Override public Player getNearestPlayer(double x, double y, double z, double distance, @Nullable Predicate<Entity> predicate) { return null; }
 
         @Nullable @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean required) {
-            return chunks.computeIfAbsent(ChunkPos.asLong(x, z), key -> new Slice(x, z));
+            return chunks.computeIfAbsent(ChunkPos.pack(x, z), key -> new Slice(x, z));
         }
         @Override public boolean hasChunk(int x, int z) { return true; }
         @Override public BiomeManager getBiomeManager() { return biomeManager; }
@@ -395,10 +401,9 @@ final class ModOres {
             return terrain.biomeAt(qx << 2, (qy << 2) + shift, qz << 2);
         }
         @Override public Holder<Biome> getNoiseBiome(int qx, int qy, int qz) { return getUncachedNoiseBiome(qx, qy, qz); }
-        @Override public float getShade(Direction direction, boolean shade) { return 1; }
-        @Override public LevelLightEngine getLightEngine() { return light; }
+                @Override public LevelLightEngine getLightEngine() { return light; }
         @Override public int getSkyDarken() { return 0; }
-        @Override public int getMinBuildHeight() { return VANILLA_MIN; }
+        @Override public int getMinY() { return VANILLA_MIN; }
         @Override public int getHeight() { return VANILLA_HEIGHT; }
         @Override public int getSeaLevel() { return 63; }
 
@@ -406,6 +411,7 @@ final class ModOres {
         @Override public long getSeed() { return seed; }
         @Override public RandomSource getRandom() { return random; }
         @Override public RegistryAccess registryAccess() { return ModOres.this.registries; }
+        @Override public EnvironmentAttributeReader environmentAttributes() { return EnvironmentAttributeReader.EMPTY; }
         @Override public FeatureFlagSet enabledFeatures() { return FeatureFlags.VANILLA_SET; }
         @Nullable @Override public LevelData getLevelData() { return null; }
         @Override public DifficultyInstance getCurrentDifficultyAt(BlockPos pos) { return new DifficultyInstance(Difficulty.NORMAL, 0L, 0L, 0f); }
@@ -421,20 +427,20 @@ final class ModOres {
         @Override public void scheduleTick(BlockPos pos, Block block, int delay) {}
         @Override public void scheduleTick(BlockPos pos, Fluid fluid, int delay, TickPriority priority) {}
         @Override public void scheduleTick(BlockPos pos, Fluid fluid, int delay) {}
-        @Override public void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {}
+        @Override public void playSound(@Nullable Entity player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {}
         @Override public void addParticle(ParticleOptions particle, double x, double y, double z, double dx, double dy, double dz) {}
-        @Override public void levelEvent(@Nullable Player player, int type, BlockPos pos, int data) {}
+        @Override public void levelEvent(@Nullable Entity player, int type, BlockPos pos, int data) {}
         @Override public void gameEvent(Holder<GameEvent> event, Vec3 pos, GameEvent.Context context) {}
 
         /** One vanilla chunk whose sections translate their rows onto the earth. */
         final class Slice extends ProtoChunk {
             private final LevelChunkSection[] rows = new LevelChunkSection[VANILLA_HEIGHT >> 4];
             Slice(int cx, int cz) {
-                super(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(VANILLA_MIN, VANILLA_HEIGHT), biomes, null);
+                super(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(VANILLA_MIN, VANILLA_HEIGHT), PalettedContainerFactory.create(ModOres.this.registries), null);
             }
             @Override public LevelChunkSection getSection(int index) {
                 LevelChunkSection row = rows[index];
-                if (row == null) rows[index] = row = new Mapped(getPos().x, getPos().z, VANILLA_MIN + index * 16);
+                if (row == null) rows[index] = row = new Mapped(getPos().x(), getPos().z(), VANILLA_MIN + index * 16);
                 return row;
             }
         }
@@ -443,7 +449,7 @@ final class ModOres {
         final class Mapped extends LevelChunkSection {
             private final int cx, cz, baseY;
             Mapped(int cx, int cz, int baseY) {
-                super(biomes);
+                super(PalettedContainerFactory.create(ModOres.this.registries));
                 this.cx = cx;
                 this.cz = cz;
                 this.baseY = baseY;
@@ -467,7 +473,7 @@ final class ModOres {
         @Override public int getGenDepth() { return VANILLA_HEIGHT; }
         @Override public int getSeaLevel() { return 63; }
         @Override protected MapCodec<? extends ChunkGenerator> codec() { throw new UnsupportedOperationException("mod ore frame"); }
-        @Override public void applyCarvers(WorldGenRegion region, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk, GenerationStep.Carving step) {}
+        @Override public void applyCarvers(WorldGenRegion region, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk) {}
         @Override public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) {}
         @Override public void spawnOriginalMobs(WorldGenRegion region) {}
         @Override public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {

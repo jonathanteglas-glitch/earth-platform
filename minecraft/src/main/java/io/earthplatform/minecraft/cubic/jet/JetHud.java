@@ -5,7 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 
 /**
  * Tells a glider about the jet stream above the action bar: a hint when it climbs toward the wind,
@@ -37,7 +37,7 @@ public final class JetHud {
         if (text == null) return;
         showing = true;
         Component compass = EarthCompassHud.line(player);
-        Minecraft.getInstance().gui.setOverlayMessage(compass == null ? text : Component.empty().append(text).append("  ·  ").append(compass), false);
+        Minecraft.getInstance().gui.hud.setOverlayMessage(compass == null ? text : Component.empty().append(text).append("  ·  ").append(compass), false);
     }
 
     /** Whether a glider's or a boat's line has the action bar, which the compass's own line then leaves alone. */

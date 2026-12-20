@@ -24,7 +24,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -586,7 +586,7 @@ final class Trees {
         int step = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
         if (steps.size() > step) for (Holder<PlacedFeature> placed : steps.get(step)) {
             ConfiguredFeature<?, ?> feature = placed.value().feature().value();
-            if (feature.getFeatures().noneMatch(Trees::treeLike)) continue;
+            if (feature.getSubFeatures().map(Holder::value).noneMatch(Trees::treeLike)) continue;
             Added tree = added(placed);
             if (tree != null && tree.perChunk > 0 && shapes(tree.feature, tree.soil).length > 0) found.add(tree);
         }
@@ -605,10 +605,10 @@ final class Trees {
         var steps = biome.value().getGenerationSettings().features();
         int step = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
         if (steps.size() > step) for (Holder<PlacedFeature> placed : steps.get(step)) {
-            String namespace = placed.unwrapKey().map(k -> k.location().getNamespace()).orElse("");
+            String namespace = placed.unwrapKey().map(k -> k.identifier().getNamespace()).orElse("");
             if (namespace.equals("minecraft") || namespace.equals(EarthPlatformMod.MOD_ID)) continue;
             ConfiguredFeature<?, ?> feature = placed.value().feature().value();
-            if (feature.getFeatures().noneMatch(Trees::treeLike)) continue;
+            if (feature.getSubFeatures().map(Holder::value).noneMatch(Trees::treeLike)) continue;
             Added tree = added(placed);
             if (tree != null && tree.perChunk > 0 && shapes(tree.feature, tree.soil).length > 0) found.add(tree);
         }
@@ -623,7 +623,7 @@ final class Trees {
     static boolean treeLike(ConfiguredFeature<?, ?> feature) {
         Feature<?> kind = feature.feature();
         if (kind == Feature.TREE || feature.config() instanceof TreeConfiguration) return true;
-        ResourceLocation id = BuiltInRegistries.FEATURE.getKey(kind);
+        Identifier id = BuiltInRegistries.FEATURE.getKey(kind);
         return id != null && !id.getNamespace().equals("minecraft");
     }
 
@@ -632,7 +632,7 @@ final class Trees {
      * depth filter the deepest water, its would-survive check the sapling that names its ground.
      */
     /** Whether a feature's id names a palm (palm_trees, coconut_palm, palmetto): a token starting with "palm". */
-    static boolean palmId(@Nullable ResourceLocation id) {
+    static boolean palmId(@Nullable Identifier id) {
         if (id == null) return false;
         for (String token : id.getPath().toLowerCase(java.util.Locale.ROOT).split("[^a-z0-9]+")) if (token.startsWith("palm")) return true;
         return false;
@@ -640,8 +640,8 @@ final class Trees {
 
     @Nullable private Added added(Holder<PlacedFeature> holder) {
         PlacedFeature placed = holder.value();
-        boolean palm = holder.unwrapKey().map(k -> palmId(k.location())).orElse(false)
-                || placed.feature().unwrapKey().map(k -> palmId(k.location())).orElse(false);
+        boolean palm = holder.unwrapKey().map(k -> palmId(k.identifier())).orElse(false)
+                || placed.feature().unwrapKey().map(k -> palmId(k.identifier())).orElse(false);
         float perChunk = 1;
         int deepest = 0;
         BlockState survives = null;
@@ -676,7 +676,7 @@ final class Trees {
     }
 
     private static float mean(JsonElement count, RandomSource random) {
-        IntProvider provider = IntProvider.CODEC.parse(JsonOps.INSTANCE, count).getOrThrow();
+        IntProvider provider = net.minecraft.util.valueproviders.IntProviders.CODEC.parse(JsonOps.INSTANCE, count).getOrThrow();
         long sum = 0;
         for (int i = 0; i < 256; i++) sum += provider.sample(random);
         return sum / 256f;
@@ -721,7 +721,7 @@ final class Trees {
         var steps = biome.value().getGenerationSettings().features();
         int step = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
         if (steps.size() > step) for (Holder<PlacedFeature> placed : steps.get(step)) {
-            Tree family = placed.unwrapKey().map(k -> FAMILY.get(k.location().getPath())).orElse(null);
+            Tree family = placed.unwrapKey().map(k -> FAMILY.get(k.identifier().getPath())).orElse(null);
             if (family != null) { found = Optional.of(new Own(family, pick(placed.value().feature()))); break; }
         }
         owns.putIfAbsent(biome, found);
@@ -732,7 +732,7 @@ final class Trees {
     private Pick home(Tree family) {
         if (family == Tree.AZALEA) {
             for (Holder<PlacedFeature> placed : vegetation(Biomes.LUSH_CAVES))
-                if (placed.value().feature().value().config() instanceof RootSystemConfiguration roots) return pick(roots.treeFeature.value().feature());
+                if (placed.value().feature().value().config() instanceof RootSystemConfiguration roots) return pick(roots.treeFeature().value().feature());
         }
         ResourceKey<Biome> home = HOME.getOrDefault(family, Biomes.PLAINS);
         for (Holder<Biome> biome : gen.biomeIds) {
@@ -761,13 +761,13 @@ final class Trees {
     private static Pick pick(Holder<ConfiguredFeature<?, ?>> feature) {
         FeatureConfiguration config = feature.value().config();
         if (config instanceof RandomFeatureConfiguration selector) {
-            float[] chances = new float[selector.features.size()];
+            float[] chances = new float[selector.features().size()];
             ConfiguredFeature<?, ?>[] trees = new ConfiguredFeature<?, ?>[chances.length];
             for (int i = 0; i < chances.length; i++) {
-                chances[i] = selector.features.get(i).chance;
-                trees[i] = tree(selector.features.get(i).feature.value().feature());
+                chances[i] = selector.features().get(i).chance();
+                trees[i] = tree(selector.features().get(i).feature().value().feature());
             }
-            return new Pick(chances, trees, tree(selector.defaultFeature.value().feature()));
+            return new Pick(chances, trees, tree(selector.defaultFeature().value().feature()));
         }
         if (config instanceof RandomBooleanFeatureConfiguration either)
             return new Pick(new float[]{0.5f}, new ConfiguredFeature<?, ?>[]{tree(either.featureTrue.value().feature())}, tree(either.featureFalse.value().feature()));
@@ -940,9 +940,7 @@ final class Trees {
         BlockState log = Blocks.OAK_LOG.defaultBlockState();
         BlockState leaf = Blocks.OAK_LEAVES.defaultBlockState();
         if (feature.config() instanceof TreeConfiguration tree) {
-            RandomSource r = RandomSource.create(0x54524545L);
-            try { log = tree.trunkProvider.getState(r, BlockPos.ZERO); } catch (RuntimeException ignored) {}
-            try { leaf = tree.foliageProvider.getState(r, BlockPos.ZERO); } catch (RuntimeException ignored) {}
+            // Use stable vanilla fallback states if this modded feature failed to grow; its provider may require world context.
         }
         if (leaf.hasProperty(LeavesBlock.DISTANCE)) leaf = leaf.setValue(LeavesBlock.DISTANCE, 1);
         TreeShape[] shapes = new TreeShape[3];

@@ -1,6 +1,6 @@
 package io.earthplatform.minecraft.cubic.mixin;
 
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,9 +12,9 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * along its look, rounding can put that product a hair over 1; the arc cosine is then NaN and
  * the whole player drops out of that frame. Replays of glides blinked this way.
  */
-@Mixin(PlayerRenderer.class)
+@Mixin(AvatarRenderer.class)
 abstract class GliderTurnMixin {
-    @ModifyArg(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
+    @ModifyArg(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;acos(D)D"))
     private double earthplatform$inRange(double cosine) {
         return Mth.clamp(cosine, -1.0, 1.0);

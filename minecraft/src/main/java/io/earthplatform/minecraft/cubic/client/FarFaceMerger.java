@@ -8,7 +8,7 @@ import io.earthplatform.minecraft.cubic.client.FarMesher.WaterLook;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.Arrays;
 import javax.annotation.Nullable;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -312,7 +312,7 @@ final class FarFaceMerger {
                         ShaderBlocks.begin(out, builder.job.shaderIds(), state, true, x, 0, z);
                         // Only flat-coloured water merges; textured levels draw each water face on its own.
                         builder.face(out, state, argb, dir, x * v, heightById[idx] * unit, z * v, width * v, 0, depth * v,
-                                LightTexture.FULL_SKY, false);
+                                LightCoordsUtil.FULL_SKY, false);
                         ShaderBlocks.end(out, builder.job.shaderIds());
                         x += width - 1;
                     }

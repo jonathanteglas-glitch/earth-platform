@@ -9,9 +9,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,7 +33,7 @@ abstract class CubicWaterTintMixin {
             Biomes.OCEAN, 0x25467F, Biomes.DEEP_OCEAN, 0x213D72, Biomes.COLD_OCEAN, 0x24435F,
             Biomes.DEEP_COLD_OCEAN, 0x1F3A55, Biomes.DEEP_LUKEWARM_OCEAN, 0x234478,
             // Lakes fed by glaciers are milky turquoise with rock flour, as Lake Louise and Moraine Lake are.
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("earthplatform", "glacial_lake")), 0x52B8BE);
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("earthplatform", "glacial_lake")), 0x52B8BE);
 
     /** Immutable per-RegistryAccess lookup table {RegistryAccess, IdentityHashMap<Biome, Integer>} published atomically (lock-free for chunk meshers). */
     @Unique
@@ -45,10 +46,10 @@ abstract class CubicWaterTintMixin {
         if (cached != null && cached[0] == access) {
             return (IdentityHashMap<Biome, Integer>) cached[1];
         }
-        Registry<Biome> registry = access.registryOrThrow(Registries.BIOME);
+        Registry<Biome> registry = access.lookupOrThrow(Registries.BIOME);
         IdentityHashMap<Biome, Integer> built = new IdentityHashMap<>(DARK.size() * 2);
         for (Map.Entry<ResourceKey<Biome>, Integer> entry : DARK.entrySet()) {
-            Biome b = registry.get(entry.getKey());
+            Biome b = registry.get(entry.getKey()).map(Holder::value).orElse(null);
             if (b != null) built.put(b, entry.getValue());
         }
         earthplatform$tintCache = new Object[] {access, built};

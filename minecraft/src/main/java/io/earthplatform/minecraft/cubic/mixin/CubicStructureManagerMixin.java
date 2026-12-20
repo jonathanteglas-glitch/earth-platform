@@ -47,7 +47,7 @@ abstract class CubicStructureManagerMixin {
         if (cubes == null) return;
         Map<Structure, LongSet> found = new HashMap<>();
         for (StructureStart start : cubes.generator().structureStarts(pos.getX() >> 4, pos.getZ() >> 4))
-            found.computeIfAbsent(start.getStructure(), s -> new LongOpenHashSet()).add(start.getChunkPos().toLong());
+            found.computeIfAbsent(start.getStructure(), s -> new LongOpenHashSet()).add(start.getChunkPos().pack());
         result.setReturnValue(found);
     }
 
@@ -77,7 +77,7 @@ abstract class CubicStructureManagerMixin {
     private void earthplatform$startsInChunk(ChunkPos chunk, Predicate<Structure> wanted, CallbackInfoReturnable<List<StructureStart>> result) {
         ServerCubeWorld cubes = earthplatform$cubes();
         if (cubes == null) return;
-        result.setReturnValue(new ArrayList<>(cubes.generator().structureStarts(chunk.x, chunk.z, wanted)));
+        result.setReturnValue(new ArrayList<>(cubes.generator().structureStarts(chunk.x(), chunk.z(), wanted)));
     }
 
     /** As vanilla's, asked as a probe: mob spawns ask it round every player (the fortress check). */

@@ -13,9 +13,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 
 /**
  * The travel map in creative, and the map in survival: the server tells a player's client where on
@@ -44,7 +45,7 @@ public final class EarthMap {
     public static final byte SHOW_COMPASS = 8;
 
     public record Payload(byte kind, double latitude, double longitude) implements CustomPacketPayload {
-        public static final Type<Payload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth_map"));
+        public static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth_map"));
         public static final StreamCodec<FriendlyByteBuf, Payload> CODEC = StreamCodec.of(
                 (buf, p) -> { buf.writeByte(p.kind); buf.writeDouble(p.latitude); buf.writeDouble(p.longitude); },
                 buf -> new Payload(buf.readByte(), buf.readDouble(), buf.readDouble()));
@@ -56,7 +57,7 @@ public final class EarthMap {
 
     /** Where the other players on the Earth are, sent just before a map opens. */
     public record Players(List<Other> players) implements CustomPacketPayload {
-        public static final Type<Players> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth_map_players"));
+        public static final Type<Players> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth_map_players"));
         public static final StreamCodec<FriendlyByteBuf, Players> CODEC = StreamCodec.of(
                 (buf, p) -> {
                     buf.writeVarInt(p.players.size());
@@ -75,10 +76,10 @@ public final class EarthMap {
     static void sendOthers(ServerPlayer player) {
         List<Other> others = new java.util.ArrayList<>();
         if (EarthConfig.SHOW_PLAYERS_ON_MAP.get()) {
-            for (ServerPlayer other : player.server.getPlayerList().getPlayers()) {
+            for (ServerPlayer other : player.level().getServer().getPlayerList().getPlayers()) {
                 if (other == player || other.isSpectator()) continue;
                 GeoPoint point = EarthRules.where(other);
-                if (point != null) others.add(new Other(other.getGameProfile().getName(), point.latitude(), point.longitude()));
+                if (point != null) others.add(new Other(other.nameAndId().name(), point.latitude(), point.longitude()));
             }
         }
         Platform.INSTANCE.sendToPlayer(player, new Players(others));
@@ -89,7 +90,7 @@ public final class EarthMap {
     /** The travel map is for players who may travel and are in creative mode, or operators. */
     static boolean mayOpen(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
-        return player != null && (player.isCreative() || source.hasPermission(2)) && EarthWorlds.mayTravel(source);
+        return player != null && (player.isCreative() || source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) && EarthWorlds.mayTravel(source);
     }
 
     /** Who has a map at all: the travel map's players, and everyone else while the server allows the survival map. */

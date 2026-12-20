@@ -14,7 +14,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -49,7 +49,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class CreateElevators {
     private static final Logger LOG = LoggerFactory.getLogger("earthplatform/CreateElevators");
-    private static final ResourceLocation CONTACT = ResourceLocation.fromNamespaceAndPath("create", "elevator_contact");
+    private static final Identifier CONTACT = Identifier.fromNamespaceAndPath("create", "elevator_contact");
     /** Ticks a call keeps the pulley and cage loaded for them to start; a moving cage keeps its own after that. */
     static final int CALL_TICKS = 200;
     /** Ticks a moving elevator's cubes stay after it last moved: its arrival opens doors and pulses the floor's contact. */

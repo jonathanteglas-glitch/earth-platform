@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -99,12 +99,12 @@ final class EarthGuess {
                     for (ServerPlayer player : playing) {
                         if (player.isRemoved()) continue;
                         ids.add(player.getUUID());
-                        NAMES.put(player.getUUID(), player.getGameProfile().getName());
+                        NAMES.put(player.getUUID(), player.nameAndId().name());
                         EarthCommands.wander(quiet, player, spot);
                         player.sendSystemMessage(Component.literal("Where on Earth? You're off to a random spot. Look around, then ")
                                 .append(Component.literal("[Make your guess]").withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/earth guess"))
-                                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Opens the globe")))))
+                                        .withClickEvent(new ClickEvent.RunCommand("/earth guess"))
+                                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Opens the globe")))))
                                 .append(Component.literal(". Five minutes.")).withStyle(ChatFormatting.GOLD));
                     }
                     round = new Round(spot, ids);

@@ -14,12 +14,17 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.Set;
+import java.util.Arrays;
+import java.util.stream.IntStream;
+import com.mojang.serialization.Codec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixTypes;
 import javax.annotation.Nullable;
-import net.minecraft.BlockUtil;
+import net.minecraft.util.BlockUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -34,6 +39,7 @@ import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * Nether portals of the cubic Earth. The Nether and the End stay vanilla dimensions; a player
@@ -60,7 +66,7 @@ public final class CubicPortals {
     private CubicPortals() {}
 
     public static boolean livesInCubic(ServerPlayer player) {
-        return Cubic.isCubic(player.level().dimension()) || player.getTags().contains(HOME_TAG);
+        return Cubic.isCubic(player.level().dimension()) || player.entityTags().contains(HOME_TAG);
     }
 
     @Nullable public static ServerLevel cubicLevel(ServerLevel any) {
@@ -72,7 +78,7 @@ public final class CubicPortals {
      * What a Nether portal in the Nether does with an entity this tick, when it leads to the cubic world: the move
      * there, or none yet ({@link #WAIT}) while the cubes at its exit are made.
      */
-    public record Exit(@Nullable DimensionTransition transition) {}
+    public record Exit(@Nullable TeleportTransition transition) {}
 
     /** No move this tick: the cubes at the exit are being made, and the entity stays in the portal to try again. */
     public static final Exit WAIT = new Exit(null);
@@ -146,7 +152,7 @@ public final class CubicPortals {
         BlockPos found = nearest(cubes, registry, hold, target, SEARCH);
         if (found == null) found = nearest(cubes, registry, hold, target, LINK_SEARCH);
         if (found == NOT_READY) return waiting(entity, crossing, now);
-        boolean home = entity instanceof ServerPlayer player && player.getTags().contains(HOME_TAG);
+        boolean home = entity instanceof ServerPlayer player && player.entityTags().contains(HOME_TAG);
         if (found == null && !home) {
             CROSSINGS.remove(id);
             return null;
@@ -154,13 +160,13 @@ public final class CubicPortals {
 
         BlockUtil.FoundRectangle exit;
         // The exit keeps a portal ticket, as vanilla's does: what keeps a portal item loop's far side loaded and ticking.
-        DimensionTransition.PostDimensionTransition after;
+        TeleportTransition.PostTeleportTransition after;
         if (found != null) {
             BlockState state = cubes.getBlockState(found);
             exit = BlockUtil.getLargestRectangleAround(found, state.getValue(NetherPortalBlock.AXIS), 21, Direction.Axis.Y, 21,
                     pos -> cubes.getBlockState(pos) == state);
             BlockPos ticketAt = found;
-            after = DimensionTransition.PLAY_PORTAL_SOUND.then(arrived -> arrived.placePortalTicket(ticketAt));
+            after = TeleportTransition.PLAY_PORTAL_SOUND.then(arrived -> arrived.placePortalTicket(ticketAt));
         } else {
             // A new portal: the ground under it is read off the server thread, as a generator may fetch it over the network.
             if (crossing.ground == null) {
@@ -182,7 +188,7 @@ public final class CubicPortals {
             if (!buildReady(cubes, hold, crossing.x, ground, crossing.z)) return waiting(entity, crossing, now);
             Direction.Axis axis = nether.getBlockState(portal).getOptionalValue(NetherPortalBlock.AXIS).orElse(Direction.Axis.X);
             exit = build(cubic, cubes, crossing.x, ground, crossing.z, axis);
-            after = DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET);
+            after = TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET);
         }
         CROSSINGS.remove(id);
         return new Exit(NetherPortalAccess.earthplatform$exit(entity, portal, exit, cubic, after));
@@ -198,7 +204,7 @@ public final class CubicPortals {
         entity.setPortalCooldown(0);
         if (!crossing.told && entity instanceof ServerPlayer player) {
             crossing.told = true;
-            player.displayClientMessage(Component.literal("Loading the ground past the portal...").withStyle(ChatFormatting.GRAY), true);
+            player.sendOverlayMessage(Component.literal("Loading the ground past the portal...").withStyle(ChatFormatting.GRAY));
         }
         return WAIT;
     }
@@ -207,7 +213,7 @@ public final class CubicPortals {
     private static Exit givenUp(Entity entity, UUID id) {
         CROSSINGS.remove(id);
         if (entity instanceof ServerPlayer player)
-            player.displayClientMessage(Component.literal("The ground past this portal could not be loaded yet. Step out and try again in a minute."), false);
+            player.sendSystemMessage(Component.literal("The ground past this portal could not be loaded yet. Step out and try again in a minute."));
         return WAIT;
     }
 
@@ -323,17 +329,27 @@ public final class CubicPortals {
     /** Every Nether portal block in the cubic world, saved with the dimension. */
     static final class Registry extends SavedData {
         private static final String NAME = "earthplatform_cubic_portals";
+        private static final Codec<Registry> CODEC = Codec.INT_STREAM.fieldOf("portals").codec().xmap(
+                Registry::decode, Registry::encode);
+        private static final SavedDataType<Registry> TYPE = new SavedDataType<>(
+                Identifier.fromNamespaceAndPath("earthplatform", NAME), Registry::new, CODEC, DataFixTypes.LEVEL);
         final Set<BlockPos> portals = new HashSet<>();
 
         static Registry of(ServerLevel cubic) {
-            return cubic.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Registry::new, Registry::load, null), NAME);
+            return cubic.getDataStorage().computeIfAbsent(TYPE);
         }
 
-        private static Registry load(CompoundTag tag, HolderLookup.Provider registries) {
+        private static Registry decode(IntStream coordinates) {
             Registry registry = new Registry();
-            int[] packed = tag.getIntArray("portals");
-            for (int i = 0; i + 2 < packed.length; i += 3) registry.portals.add(new BlockPos(packed[i], packed[i + 1], packed[i + 2]));
+            int[] packed = coordinates.toArray();
+            for (int i = 0; i + 2 < packed.length; i += 3) {
+                registry.portals.add(new BlockPos(packed[i], packed[i + 1], packed[i + 2]));
+            }
             return registry;
+        }
+
+        private IntStream encode() {
+            return portals.stream().flatMapToInt(pos -> IntStream.of(pos.getX(), pos.getY(), pos.getZ()));
         }
 
         /** The portal block nearest a target column within a square of {@code search} blocks, then the lowest; null for none. */
@@ -352,12 +368,6 @@ public final class CubicPortals {
         void add(BlockPos pos) { if (portals.add(pos)) setDirty(); }
         void remove(BlockPos pos) { if (portals.remove(pos)) setDirty(); }
 
-        @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            int[] packed = new int[portals.size() * 3];
-            int i = 0;
-            for (BlockPos pos : portals) { packed[i++] = pos.getX(); packed[i++] = pos.getY(); packed[i++] = pos.getZ(); }
-            tag.putIntArray("portals", packed);
-            return tag;
-        }
+
     }
 }

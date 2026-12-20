@@ -9,6 +9,7 @@ import net.minecraft.util.BitStorage;
 import net.minecraft.util.ZeroBitStorage;
 import net.minecraft.world.level.chunk.GlobalPalette;
 import net.minecraft.world.level.chunk.Palette;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(PalettedContainer.class)
 abstract class PalettedContainerMixin<T> implements PalettedContainerDeepCopy.ContainerHook<T> {
     @Shadow @Final private IdMap<T> registry;
-    @Shadow @Final private PalettedContainer.Strategy strategy;
+    @Shadow @Final private Strategy strategy;
     @Unique private static volatile PalettedContainerDeepCopy.Handles earthplatform$handles;
 
     @Unique
@@ -41,7 +42,9 @@ abstract class PalettedContainerMixin<T> implements PalettedContainerDeepCopy.Co
             BitStorage storage = (BitStorage) h.storageGetter.invokeExact(data);
             Palette<T> palette = (Palette<T>) (Palette<?>) h.paletteGetter.invokeExact(data);
             if (storage instanceof ZeroBitStorage) {
-                return new PalettedContainer<>(registry, palette.valueFor(0), strategy);
+                Object config = h.configGetter.invokeExact(data);
+                return (PalettedContainer<T>) h.fiveArgCtor.invokeExact(registry, strategy, config,
+                        storage.copy(), (List<?>) List.of(palette.valueFor(0)));
             }
             List<T> values;
             if (palette instanceof GlobalPalette<?>) {

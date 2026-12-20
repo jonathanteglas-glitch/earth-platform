@@ -1,6 +1,6 @@
 package io.earthplatform.minecraft.cubic.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.earthplatform.minecraft.platform.ClientPlatform;
@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL12C;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL21C;
@@ -124,7 +125,7 @@ final class FarTextureArray {
         if (toUpload == null || toUpload.isEmpty()) return;
 
         int limit = uploadFrom + toUpload.size();
-        int active = GlStateManager._getActiveTexture();
+        int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         int prevArray = GL11C.glGetInteger(GL30C.GL_TEXTURE_BINDING_2D_ARRAY);
         int prevUnpackBuf = GL11C.glGetInteger(GL21C.GL_PIXEL_UNPACK_BUFFER_BINDING);
         int prevRowLength = GL11C.glGetInteger(GL11C.GL_UNPACK_ROW_LENGTH);
@@ -234,13 +235,7 @@ final class FarTextureArray {
             int srcW = sprite.contents().width();
             int srcH = sprite.contents().height();
             if (srcW <= 0 || srcH <= 0) return null;
-            int[] abgrPixels = new int[srcW * srcH];
-            for (int y = 0; y < srcH; y++) {
-                int row = y * srcW;
-                for (int x = 0; x < srcW; x++) {
-                    abgrPixels[row + x] = image.getPixelRGBA(x, y);
-                }
-            }
+            int[] abgrPixels = image.getPixelsABGR();
             return buildMipChain(srcW, srcH, abgrPixels);
         } catch (RuntimeException unreadable) {
             return null;

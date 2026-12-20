@@ -28,6 +28,6 @@ abstract class CubicTicketWeatherMixin {
     @WrapOperation(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;isThundering()Z"))
     private boolean earthplatform$lightningWaits(ServerLevel level, Operation<Boolean> original, LevelChunk chunk, int randomTickSpeed) {
         if (!original.call(level)) return false;
-        return !(CubicLevel.of(level) instanceof ServerCubeWorld cubes) || cubes.weatherRuns(chunk.getPos().x, chunk.getPos().z);
+        return !(CubicLevel.of(level) instanceof ServerCubeWorld cubes) || cubes.weatherRuns(chunk.getPos().x(), chunk.getPos().z());
     }
 }

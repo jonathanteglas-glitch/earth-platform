@@ -10,11 +10,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -195,7 +197,7 @@ public abstract class CubeWorld {
     }
 
     public boolean blocksSky(BlockState state, BlockPos pos) {
-        return !state.isAir() && !state.propagatesSkylightDown(level, pos);
+        return !state.isAir() && !state.propagatesSkylightDown();
     }
 
     /** Called when a column's top changed. */
@@ -276,11 +278,19 @@ public abstract class CubeWorld {
         cube.reshaped = true;
         updateTop(pos, state);
         onStateStored(cube, pos, old, state);
-        boolean hadEntity = old.hasBlockEntity();
-        if (!level.isClientSide) old.onRemove(level, pos, state, moving);
-        else if (!old.is(block) && hadEntity) removeBlockEntity(pos);
+        boolean changedBlock = !old.is(block);
+        if (changedBlock && old.hasBlockEntity() && !state.shouldChangedStateKeepBlockEntity(old)) {
+            if (!level.isClientSide() && !Platform.INSTANCE.capturingSnapshots(level)) {
+                BlockEntity existing = getBlockEntity(pos, false);
+                if (existing != null) existing.preRemoveSideEffects(pos, old);
+            }
+            removeBlockEntity(pos);
+        }
+        if ((changedBlock || block instanceof BaseRailBlock) && level instanceof ServerLevel serverLevel) {
+            old.affectNeighborsAfterRemoval(serverLevel, pos, moving);
+        }
         if (!cube.section.getBlockState(lx, ly, lz).is(block)) return null;
-        if (place && !level.isClientSide && !Platform.INSTANCE.capturingSnapshots(level)) state.onPlace(level, pos, old, moving);
+        if (place && !level.isClientSide() && !Platform.INSTANCE.capturingSnapshots(level)) state.onPlace(level, pos, old, moving);
         if (state.hasBlockEntity()) {
             BlockEntity existing = getBlockEntity(pos, false);
             if (existing != null && !existing.isValidBlockState(state)) { removeBlockEntity(pos); existing = null; }
@@ -306,10 +316,10 @@ public abstract class CubeWorld {
         BlockState now = getBlockState(pos);
         if (now != state) return;
         if (old != now) level.setBlocksDirty(pos, old, now);
-        if ((flags & 2) != 0 && (!level.isClientSide || (flags & 4) == 0)) level.sendBlockUpdated(pos, old, state, flags);
+        if ((flags & 2) != 0 && (!level.isClientSide() || (flags & 4) == 0)) level.sendBlockUpdated(pos, old, state, flags);
         if ((flags & 1) != 0) {
-            level.blockUpdated(pos, old.getBlock());
-            if (!level.isClientSide && state.hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(pos, state.getBlock());
+            level.updateNeighborsAt(pos, old.getBlock());
+            if (!level.isClientSide() && state.hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(pos, state.getBlock());
         }
         if ((flags & 16) == 0 && depth > 0) {
             int neighbourFlags = flags & -34;
@@ -317,7 +327,6 @@ public abstract class CubeWorld {
             state.updateNeighbourShapes(level, pos, neighbourFlags, depth - 1);
             state.updateIndirectNeighbourShapes(level, pos, neighbourFlags, depth - 1);
         }
-        level.onBlockStateChange(pos, old, now);
         Platform.INSTANCE.onBlockStateChange(state, level, pos, old);
     }
 
@@ -410,7 +419,7 @@ public abstract class CubeWorld {
     /** Marks the carrier chunk at a block unsaved, if it is loaded; never loads one. */
     static void carrierChanged(@Nullable net.minecraft.world.level.chunk.ChunkSource chunks, BlockPos pos) {
         net.minecraft.world.level.chunk.ChunkAccess carrier = chunks == null ? null : chunks.getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (carrier != null) carrier.setUnsaved(true);
+        if (carrier != null) carrier.markUnsaved();
     }
 
     @SuppressWarnings("unchecked")
@@ -467,6 +476,6 @@ public abstract class CubeWorld {
         }
         @Override public boolean isRemoved() { return retired || entity.isRemoved(); }
         @Override public BlockPos getPos() { return entity.getBlockPos(); }
-        @Override public String getType() { return String.valueOf(BlockEntityType.getKey(entity.getType())); }
+        @Override public String getType() { return String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType())); }
     }
 }

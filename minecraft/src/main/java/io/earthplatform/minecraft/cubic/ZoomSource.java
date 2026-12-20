@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
 
 /**
@@ -133,7 +134,7 @@ final class ZoomSource {
         PalettedContainer<BlockState> toFreshContainer() {
             if (blocks == null) {
                 BlockState only = uniform == null ? AIR : uniform;
-                return new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, only, PalettedContainer.Strategy.SECTION_STATES);
+                return new PalettedContainer<>(only, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
             }
             BlockState first = blocks[0];
             boolean allSame = true;
@@ -141,9 +142,9 @@ final class ZoomSource {
                 if (blocks[i] != first) { allSame = false; break; }
             }
             if (allSame) {
-                return new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, first, PalettedContainer.Strategy.SECTION_STATES);
+                return new PalettedContainer<>(first, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
             }
-            PalettedContainer<BlockState> fresh = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES);
+            PalettedContainer<BlockState> fresh = new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
             for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                 BlockState state = blocks[(y << 8) | (z << 4) | x];
                 if (state != AIR) fresh.getAndSetUnchecked(x, y, z, state);
@@ -445,7 +446,7 @@ final class ZoomSource {
             long key = saved.getLong(i);
             if (CubeKey.y(key) <= range[1]) continue;
             CompoundTag tag = world.read(key);
-            if (tag == null || tag.getBoolean(CubeCodec.UNTOUCHED)) continue;
+            if (tag == null || tag.getBooleanOr(CubeCodec.UNTOUCHED, false)) continue;
             LevelChunkSection decoded;
             try { decoded = world.decode(tag); }
             catch (RuntimeException unreadable) { continue; }
@@ -725,7 +726,7 @@ final class ZoomSource {
                 int found = Integer.MIN_VALUE;
                 for (int by = 15; by >= 0; by--) {
                     BlockState state = cube.get(bx, by, bz);
-                    if (!state.isAir() && !state.propagatesSkylightDown(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) { found = (y << 4) + by; break; }
+                    if (!state.isAir() && !state.propagatesSkylightDown()) { found = (y << 4) + by; break; }
                 }
                 if (found != Integer.MIN_VALUE) {
                     if (found > column[b]) column[b] = found;
@@ -800,5 +801,5 @@ final class ZoomSource {
     }
 
     /** Full-cube occlusion only: slabs, stairs, fences and fence gates leave blocks beside or under them visible. */
-    static boolean occludes(BlockState state) { return state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
+    static boolean occludes(BlockState state) { return state.isSolidRender(); }
 }

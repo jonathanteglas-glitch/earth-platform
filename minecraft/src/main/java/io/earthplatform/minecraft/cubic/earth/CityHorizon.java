@@ -42,25 +42,25 @@ public final class CityHorizon {
         Blocks.SMOOTH_STONE.defaultBlockState(),
         Blocks.POLISHED_ANDESITE.defaultBlockState(),
         Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
-        Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(),
+        Blocks.CONCRETE.lightGray().defaultBlockState(),
         Blocks.CALCITE.defaultBlockState(),
         Blocks.POLISHED_DIORITE.defaultBlockState(),
-        Blocks.GRAY_CONCRETE.defaultBlockState()
+        Blocks.CONCRETE.gray().defaultBlockState()
     };
 
     private static final BlockState[] ROOF_UNDER = {
         null,
         Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
-        Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState(),
+        Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState(),
         Blocks.STONE_BRICKS.defaultBlockState(),
-        Blocks.WHITE_TERRACOTTA.defaultBlockState(),
+        Blocks.DYED_TERRACOTTA.white().defaultBlockState(),
         Blocks.STONE_BRICKS.defaultBlockState(),
-        Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(),
+        Blocks.CONCRETE.lightGray().defaultBlockState(),
         Blocks.ANDESITE.defaultBlockState(),
         Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
-        Blocks.CYAN_TERRACOTTA.defaultBlockState(),
-        Blocks.WHITE_CONCRETE.defaultBlockState(),
-        Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(),
+        Blocks.DYED_TERRACOTTA.cyan().defaultBlockState(),
+        Blocks.CONCRETE.white().defaultBlockState(),
+        Blocks.CONCRETE.lightGray().defaultBlockState(),
         Blocks.POLISHED_ANDESITE.defaultBlockState()
     };
 

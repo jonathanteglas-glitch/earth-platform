@@ -38,7 +38,7 @@ abstract class CreateSkyStormManagerMixin {
             target = "Lnet/minecraft/server/MinecraftServer;overworld()Lnet/minecraft/server/level/ServerLevel;"), require = 0)
     private static ServerLevel earthplatform$syncLevel(MinecraftServer server, Operation<ServerLevel> original,
                                                       @Local(argsOnly = true) ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = (ServerLevel) player.level();
         return Cubic.isCubic(level.dimension()) ? level : original.call(server);
     }
 

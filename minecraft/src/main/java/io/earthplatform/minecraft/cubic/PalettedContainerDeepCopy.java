@@ -69,8 +69,18 @@ public final class PalettedContainerDeepCopy {
                     throw new IllegalStateException("PalettedContainer$Data fields incomplete");
                 }
 
-                Constructor<?> ctor = PalettedContainer.class.getDeclaredConstructor(
-                        IdMap.class, PalettedContainer.Strategy.class, configField.getType(), BitStorage.class, List.class);
+                Constructor<?> ctor = null;
+                for (Constructor<?> candidate : PalettedContainer.class.getDeclaredConstructors()) {
+                    Class<?>[] parameters = candidate.getParameterTypes();
+                    if (parameters.length == 5 && parameters[0] == IdMap.class
+                            && parameters[2] == configField.getType()
+                            && parameters[3] == BitStorage.class && parameters[4] == List.class) {
+                        ctor = candidate;
+                        break;
+                    }
+                }
+                if (ctor == null) throw new NoSuchMethodException("PalettedContainer data constructor not found");
+                Class<?> strategyType = ctor.getParameterTypes()[1];
 
                 MethodHandle dataGetter = lookup.unreflectGetter(dataField)
                         .asType(MethodType.methodType(Object.class, Object.class));
@@ -82,7 +92,7 @@ public final class PalettedContainerDeepCopy {
                         .asType(MethodType.methodType(Palette.class, Object.class));
                 MethodHandle fiveArgCtor = lookup.unreflectConstructor(ctor)
                         .asType(MethodType.methodType(PalettedContainer.class,
-                                IdMap.class, PalettedContainer.Strategy.class, Object.class, BitStorage.class, List.class));
+                                IdMap.class, strategyType, Object.class, BitStorage.class, List.class));
                 return new Handles(dataGetter, configGetter, storageGetter, paletteGetter, fiveArgCtor);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Could not resolve PalettedContainer deep-copy handles", failure);

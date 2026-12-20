@@ -50,7 +50,7 @@ abstract class ToughAsNailsTemperatureMixin {
     @Inject(method = "getBiomeTemperatureLevel(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ltoughasnails/api/temperature/TemperatureLevel;",
             at = @At("HEAD"), cancellable = true, require = 0)
     private static void earthplatform$biomeLevel(Level level, BlockPos pos, CallbackInfoReturnable<Object> result) {
-        if (CubicLevel.of(level) == null || !level.dimensionType().natural()) return;
+        if (CubicLevel.of(level) == null || !level.dimensionType().hasSkyLight()) return;
         Object[] levels = earthplatform$temperatureLevels();
         if (levels == null) return;
         if (EarthTemperature.depthBelowSurface(level, pos.getX(), pos.getY(), pos.getZ()) >= CAVE_SHELTER_DEPTH) {
@@ -67,7 +67,7 @@ abstract class ToughAsNailsTemperatureMixin {
             at = @At("HEAD"), cancellable = true, require = 0)
     private static void earthplatform$altitude(Level level, BlockPos pos, @Coerce Object current,
                                                CallbackInfoReturnable<Object> result) {
-        if (CubicLevel.of(level) == null || !level.dimensionType().natural()) return;
+        if (CubicLevel.of(level) == null || !level.dimensionType().hasSkyLight()) return;
         Object[] levels = earthplatform$temperatureLevels();
         if (levels != null && current instanceof Enum<?> levelEnum
                 && EarthTemperature.depthBelowSurface(level, pos.getX(), pos.getY(), pos.getZ()) > DEEP_WARM_DEPTH) {
@@ -81,7 +81,7 @@ abstract class ToughAsNailsTemperatureMixin {
             at = @At("HEAD"), cancellable = true, require = 0)
     private static void earthplatform$nightCaveShelter(Level level, BlockPos pos, @Coerce Object current,
                                                        CallbackInfoReturnable<Object> result) {
-        if (CubicLevel.of(level) != null && level.dimensionType().natural()
+        if (CubicLevel.of(level) != null && level.dimensionType().hasSkyLight()
                 && EarthTemperature.depthBelowSurface(level, pos.getX(), pos.getY(), pos.getZ()) >= CAVE_SHELTER_DEPTH) {
             result.setReturnValue(current);
         }

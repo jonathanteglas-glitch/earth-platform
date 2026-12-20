@@ -1,15 +1,17 @@
 package io.earthplatform.minecraft.cubic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ambient.Bat;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 
@@ -28,13 +30,20 @@ public final class CubicSpawns {
     }
 
     public static void placements(Rules rules) {
-        rules.or(EntityType.BAT, CubicSpawns::bat);
-        surfaceWater(rules, EntityType.COD);
-        surfaceWater(rules, EntityType.SALMON);
-        surfaceWater(rules, EntityType.PUFFERFISH);
-        surfaceWater(rules, EntityType.TROPICAL_FISH);
-        surfaceWater(rules, EntityType.SQUID);
-        surfaceWater(rules, EntityType.DOLPHIN);
+        rules.or(entityType("bat"), CubicSpawns::bat);
+        surfaceWater(rules, entityType("cod"));
+        surfaceWater(rules, entityType("salmon"));
+        surfaceWater(rules, entityType("pufferfish"));
+        surfaceWater(rules, entityType("tropical_fish"));
+        surfaceWater(rules, entityType("squid"));
+        surfaceWater(rules, entityType("dolphin"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Entity> EntityType<T> entityType(String path) {
+        Identifier id = Identifier.tryParse("minecraft:" + path);
+        if (id == null) throw new IllegalArgumentException("Invalid entity type: " + path);
+        return (EntityType<T>) BuiltInRegistries.ENTITY_TYPE.get(id).orElseThrow().value();
     }
 
     private static <T extends WaterAnimal> void surfaceWater(Rules rules, EntityType<T> type) {
@@ -42,14 +51,14 @@ public final class CubicSpawns {
     }
 
     /** As vanilla's bats, but under the column's ground instead of under sea level. */
-    private static boolean bat(EntityType<Bat> type, ServerLevelAccessor level, MobSpawnType spawn, BlockPos pos, RandomSource random) {
+    private static boolean bat(EntityType<Bat> type, ServerLevelAccessor level, EntitySpawnReason spawn, BlockPos pos, RandomSource random) {
         if (!(CubicLevel.of(level.getLevel()) instanceof ServerCubeWorld cubes)) return false;
         if (pos.getY() >= cubes.generator().surfaceY(pos.getX(), pos.getZ()) || random.nextBoolean()) return false;
         return level.getMaxLocalRawBrightness(pos) <= random.nextInt(4) && Mob.checkMobSpawnRules(type, level, spawn, pos, random);
     }
 
     /** As vanilla's surface water animals, but within 13 blocks under the top of the water they are in. */
-    private static <T extends WaterAnimal> boolean nearWaterTop(EntityType<T> type, ServerLevelAccessor level, MobSpawnType spawn, BlockPos pos, RandomSource random) {
+    private static <T extends WaterAnimal> boolean nearWaterTop(EntityType<T> type, ServerLevelAccessor level, EntitySpawnReason spawn, BlockPos pos, RandomSource random) {
         if (CubicLevel.of(level.getLevel()) == null || !level.getFluidState(pos.below()).is(FluidTags.WATER)
                 || !level.getBlockState(pos.above()).is(Blocks.WATER)) return false;
         for (int dy = 2; dy <= 14; dy++) if (!level.getFluidState(pos.above(dy)).is(FluidTags.WATER)) return true;

@@ -1,15 +1,18 @@
 package io.earthplatform.minecraft.cubic.compat.create;
 
+import com.mojang.serialization.Codec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
 import it.unimi.dsi.fastutil.ints.IntAVLTreeSet;
 import it.unimi.dsi.fastutil.ints.IntSortedSet;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -25,6 +28,9 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class ElevatorFloors extends SavedData {
     /** The same file as Earth Platform's, so a world keeps its elevators moving between the two. */
     static final String NAME = "earthplatform_create_elevators";
+    private static final Codec<ElevatorFloors> CODEC = CompoundTag.CODEC.xmap(ElevatorFloors::load, ElevatorFloors::saveTag);
+    private static final SavedDataType<ElevatorFloors> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath("earthplatform", NAME), ElevatorFloors::new, CODEC, DataFixTypes.LEVEL);
 
     /** An elevator column, as Create names it: the contacts' x and z, and the side they face ({@code Direction} 3D index). */
     public record Column(int x, int z, int side) {
@@ -42,7 +48,7 @@ public final class ElevatorFloors extends SavedData {
     private final Map<Column, Entry> columns = new HashMap<>();
 
     public static ElevatorFloors of(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(ElevatorFloors::new, ElevatorFloors::load, null), NAME);
+        return level.getDataStorage().computeIfAbsent(TYPE);
     }
 
     /** The column's floors, lowest first; empty when none is known. */
@@ -102,23 +108,23 @@ public final class ElevatorFloors extends SavedData {
     /** For tests and reports: how many columns are known. */
     public int columns() { return columns.size(); }
 
-    static ElevatorFloors load(CompoundTag tag, HolderLookup.Provider registries) {
+    static ElevatorFloors load(CompoundTag tag) {
         ElevatorFloors loaded = new ElevatorFloors();
-        ListTag list = tag.getList("columns", Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag one = list.getCompound(i);
+        for (net.minecraft.nbt.Tag raw : tag.getListOrEmpty("columns")) {
+            if (!(raw instanceof CompoundTag one)) continue;
             Entry entry = new Entry();
-            for (int y : one.getIntArray("floors")) entry.floors.add(y);
-            if (one.contains("target", Tag.TAG_INT)) entry.target = one.getInt("target");
+            for (int y : one.getIntArray("floors").orElse(new int[0])) entry.floors.add(y);
+            if (one.contains("target")) entry.target = one.getIntOr("target", 0);
             // Three ints: a packed BlockPos keeps only Y -2048 to 2047, and cubic levels reach far past that.
-            int[] pulley = one.getIntArray("pulley");
+            int[] pulley = one.getIntArray("pulley").orElse(new int[0]);
             if (pulley.length == 3) entry.pulley = new BlockPos(pulley[0], pulley[1], pulley[2]);
-            if (!entry.empty()) loaded.columns.put(new Column(one.getInt("x"), one.getInt("z"), one.getByte("side")), entry);
+            if (!entry.empty()) loaded.columns.put(new Column(one.getIntOr("x", 0), one.getIntOr("z", 0), one.getIntOr("side", 0)), entry);
         }
         return loaded;
     }
 
-    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private CompoundTag saveTag() {
+        CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         for (Map.Entry<Column, Entry> each : columns.entrySet()) {
             Column column = each.getKey();

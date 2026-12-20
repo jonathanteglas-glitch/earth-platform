@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.network.ConfigurationTask;
 
 /**
@@ -27,7 +27,7 @@ import net.minecraft.server.network.ConfigurationTask;
  */
 public final class BuildCheck {
     /** The configuration task that holds a joining client until its build is known. */
-    public static final ConfigurationTask.Type TASK = new ConfigurationTask.Type(ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "build_check").toString());
+    public static final ConfigurationTask.Type TASK = new ConfigurationTask.Type(Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "build_check").toString());
 
     private static final String INSTALL = "\n\nInstall the same Earth Platform build as the server to join.";
 
@@ -38,7 +38,7 @@ public final class BuildCheck {
 
     /** One side's build: the mod version, such as {@code 0.1.0-beta.88}. Sent by the server, then by the client in answer. */
     public record Build(String version) implements CustomPacketPayload {
-        public static final Type<Build> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "build"));
+        public static final Type<Build> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "build"));
         public static final StreamCodec<ByteBuf, Build> CODEC = ByteBufCodecs.STRING_UTF8.map(Build::new, Build::version);
         @Override public Type<Build> type() { return TYPE; }
     }
@@ -94,7 +94,7 @@ public final class BuildCheck {
     }
 
     /** A channel every server with Earth Platform has, toward the client. */
-    public static ResourceLocation toClientChannel() { return CubePayloads.CubeData.TYPE.id(); }
+    public static Identifier toClientChannel() { return CubePayloads.CubeData.TYPE.id(); }
 
     /** A channel every server with Earth Platform has, toward the server. */
     public static CustomPacketPayload.Type<?> toServerChannel() { return CubePayloads.FarRequest.TYPE; }

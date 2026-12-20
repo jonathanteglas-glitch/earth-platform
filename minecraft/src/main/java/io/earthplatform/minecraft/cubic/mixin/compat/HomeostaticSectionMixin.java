@@ -29,8 +29,8 @@ abstract class HomeostaticSectionMixin {
                                                                Operation<LevelChunkSection> original) {
         CubeWorld cubes = CubicLevel.at(chunk.getLevel(), chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ());
         if (cubes == null) return original.call(chunk, sectionIndex);
-        int cubeY = sectionIndex + chunk.getMinSection();
-        Cube cube = cubes.cube(CubeKey.pack(chunk.getPos().x, cubeY, chunk.getPos().z));
+        int cubeY = sectionIndex + (chunk.getMinY() >> 4);
+        Cube cube = cubes.cube(CubeKey.pack(chunk.getPos().x(), cubeY, chunk.getPos().z()));
         if (cube == null) throw new IndexOutOfBoundsException("Unloaded cube section " + cubeY);
         return cube.section;
     }

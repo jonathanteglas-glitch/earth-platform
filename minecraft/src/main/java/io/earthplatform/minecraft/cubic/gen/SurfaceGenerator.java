@@ -18,7 +18,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
 /**
@@ -131,7 +132,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
     public final void caveLavaDepth(int depth) { caveLavaDepth = Underground.lavaDepth(depth); }
     /** Blocks under sea level (or a lower floor) below which this world's caves hold lava. */
     public final int caveLavaDepth() { return caveLavaDepth; }
-    protected static Holder<Biome> holder(Registry<Biome> registry, ResourceKey<Biome> key) { return registry.getHolderOrThrow(key); }
+    protected static Holder<Biome> holder(Registry<Biome> registry, ResourceKey<Biome> key) { return registry.get(key).orElseThrow(); }
 
     /** Fractal noise: {@code octaves} layers of {@code noise}, each half as strong and 2.03x as fine, averaged by weight. */
     protected static double fbm(SimplexNoise noise, double x, double z, int octaves) {
@@ -785,7 +786,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
             if (canPacket) {
                 // Dense oracle for packet-eligible columns (v >= 8, !giants, !anyRock): preserve exact (y, z, x) palette order.
                 LevelChunkSection section = new LevelChunkSection(
-                        new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES),
+                        new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
                         farBiomes(biome, uniformBiome));
                 boolean wrote = false;
                 for (int vy = 0; vy < 16; vy++) {
@@ -815,7 +816,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
             int topRowY = sectionY + 15 * v;
             if (!anyRock && !anyBedrockUnder && topRowY + 3 * v <= min) {
                 stack[si] = new LevelChunkSection(
-                        new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, STONE, PalettedContainer.Strategy.SECTION_STATES),
+                        new PalettedContainer<>(STONE, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
                         farBiomes(biome, uniformBiome));
                 nonEmpty[si] = true;
                 allStone[si] = true;
@@ -823,7 +824,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
             }
             // 2. Mixed surface sections hoist per-column lookups into the outer (cz, cx) loop and skip all air rows above colMaxY.
             LevelChunkSection section = new LevelChunkSection(
-                    new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES),
+                    new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
                     farBiomes(biome, uniformBiome));
             boolean wrote = false;
             for (int cz = 0; cz < 16; cz++) {
@@ -915,7 +916,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
     }
 
     private PalettedContainer<Holder<Biome>> farBiomes(Holder<Biome>[] biome, boolean uniform) {
-        PalettedContainer<Holder<Biome>> container = new PalettedContainer<>(biomeIds, biome[8 * 16 + 8], PalettedContainer.Strategy.SECTION_BIOMES);
+        PalettedContainer<Holder<Biome>> container = new PalettedContainer<>(biome[8 * 16 + 8], Strategy.createForBiomes(biomeIds));
         if (uniform) return container;
         for (int qz = 0; qz < 4; qz++) for (int qx = 0; qx < 4; qx++) {
             Holder<Biome> b = biome[(qz * 4 + 1) * 16 + qx * 4 + 1];
@@ -976,7 +977,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
             LevelChunkSection section = stack[si];
             if (section == null) {
                 section = new LevelChunkSection(
-                        new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES),
+                        new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
                         farBiomes(biome, uniformBiome));
                 stack[si] = section;
             } else if (!section.getBlockState(x, y & 15, z).isAir()) return;
@@ -1110,7 +1111,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
         if (y0 > Math.max(col.max + vegetation.tallest(cx, cz), col.maxWater)
                 && !vegetation.hasOverhangingTrees(cx, cz, y0, col.max)) {
             LevelChunkSection air = new LevelChunkSection(
-                    new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES),
+                    new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
                     biomes(col, col.surface[8 * 16 + 8].biome()));
             if (structures == null || (structures.laidOut(cx, cz) && structures.startsAt(cx, cz).isEmpty())) {
                 return air;
@@ -1147,10 +1148,10 @@ public abstract class SurfaceGenerator implements CubeGenerator {
      */
     private static void dropStrayBlockEntities(LevelChunkSection section, int cx, int cy, int cz, List<CompoundTag> blockEntities) {
         blockEntities.removeIf(tag -> {
-            if (tag.getInt("x") >> 4 != cx || tag.getInt("y") >> 4 != cy || tag.getInt("z") >> 4 != cz) return false; // another cube's
-            ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
-            BlockEntityType<?> type = id == null ? null : BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id);
-            BlockState state = section.getBlockState(tag.getInt("x") & 15, tag.getInt("y") & 15, tag.getInt("z") & 15);
+            if (tag.getIntOr("x", 0) >> 4 != cx || tag.getIntOr("y", 0) >> 4 != cy || tag.getIntOr("z", 0) >> 4 != cz) return false; // another cube's
+            Identifier id = Identifier.tryParse(tag.getStringOr("id", ""));
+            BlockEntityType<?> type = id == null ? null : BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id).map(Holder.Reference::value).orElse(null);
+            BlockState state = section.getBlockState(tag.getIntOr("x", 0) & 15, tag.getIntOr("y", 0) & 15, tag.getIntOr("z", 0) & 15);
             return type == null || !type.isValid(state);
         });
     }
@@ -1304,7 +1305,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
         @Override public int floor(int x, int z) { return below.floor(x, z); }
         @Override public int seaLevel() { return SurfaceGenerator.this.seaLevel() + 1; }
         @Override public java.util.stream.Stream<Holder<Biome>> possibleBiomes() {
-            return biomeRegistry.holders().filter(h -> h.is(BiomeTags.IS_OVERWORLD)).map(h -> (Holder<Biome>) h);
+            return biomeRegistry.listElements().filter(h -> h.is(BiomeTags.IS_OVERWORLD)).map(h -> (Holder<Biome>) h);
         }
         @Override public BlockState fill(int x, int y, int z, int depth) {
             Surface surface = column(x >> 4, z >> 4).surface[(z & 15) * 16 + (x & 15)];
@@ -1386,8 +1387,8 @@ public abstract class SurfaceGenerator implements CubeGenerator {
         }
         Holder<Biome> caveBiome = caves == null ? null : below.biome(caves);
         LevelChunkSection section = new LevelChunkSection(
-                new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES),
-                caveBiome != null ? new PalettedContainer<>(biomeIds, caveBiome, PalettedContainer.Strategy.SECTION_BIOMES) : biomes(col, fallback));
+                new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
+                caveBiome != null ? new PalettedContainer<>(caveBiome, Strategy.createForBiomes(biomeIds)) : biomes(col, fallback));
         // Empty sky cubes: nothing generated above ground, water and any trees reaching in from this or neighbouring chunks.
         if (y0 > Math.max(col.max + vegetation.tallest(cx, cz), col.maxWater)) {
             if (vegetation.hasOverhangingTrees(cx, cz, y0, col.max)) vegetation.placeTrees(section, x0, y0, z0, col.height, col.water);
@@ -1508,7 +1509,7 @@ public abstract class SurfaceGenerator implements CubeGenerator {
     }
 
     private PalettedContainer<Holder<Biome>> biomes(Column col, Holder<Biome> fallback) {
-        PalettedContainer<Holder<Biome>> container = new PalettedContainer<>(biomeIds, fallback, PalettedContainer.Strategy.SECTION_BIOMES);
+        PalettedContainer<Holder<Biome>> container = new PalettedContainer<>(fallback, Strategy.createForBiomes(biomeIds));
         for (int qz = 0; qz < 4; qz++) for (int qx = 0; qx < 4; qx++) {
             Holder<Biome> b = col.surface[(qz * 4 + 1) * 16 + qx * 4 + 1].biome();
             for (int qy = 0; qy < 4; qy++) container.set(qx, qy, qz, b);

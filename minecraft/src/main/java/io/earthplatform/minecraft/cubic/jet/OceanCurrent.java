@@ -14,7 +14,7 @@ import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -99,7 +99,7 @@ public final class OceanCurrent {
      */
     public static boolean carried(Entity entity) {
         Boat boat = entity.getRootVehicle() instanceof Boat ridden && atSea(ridden) ? ridden : null;
-        if (entity.level().isClientSide) {
+        if (entity.level().isClientSide()) {
             return boat != null && ((Ride) boat).earthplatform$riding() && boat.getDeltaMovement().horizontalDistanceSqr() > OUTRUNS * OUTRUNS;
         }
         if (boat != null && fast(boat)) return true;
@@ -212,7 +212,7 @@ public final class OceanCurrent {
             return null;
         }
         Vec3 velocity = boat.getDeltaMovement(), next = null;
-        if (Loader.INSTANCE.isClient() && boat.level().isClientSide && boat.getControllingPassenger() instanceof Player player && player.isLocalPlayer()) {
+        if (Loader.INSTANCE.isClient() && boat.level().isClientSide() && boat.getControllingPassenger() instanceof Player player && player.isLocalPlayer()) {
             next = CurrentRide.steer(boat);
         } else {
             ride.earthplatform$setRiding(false);

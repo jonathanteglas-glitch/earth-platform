@@ -1,28 +1,28 @@
 package io.earthplatform.minecraft.cubic.play;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.earthplatform.geography.GeoPoint;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.cubic.earth.EarthGenerator;
 import io.earthplatform.minecraft.cubic.jet.OceanCurrent;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The Earth's own tab of advancements, for going places on it: high ground and low, the deep sea,
@@ -45,7 +45,7 @@ public final class EarthExplorer {
     static final int ROUND_STEPS = 36;
     /** Where each player on the Earth was at the last look. */
     private static final Map<UUID, Seen> LAST = new HashMap<>();
-    private static final Map<String, ResourceLocation> IDS = new HashMap<>();
+    private static final Map<String, Identifier> IDS = new HashMap<>();
 
     private record Seen(ResourceKey<Level> level, double x, double z, GeoPoint point) {}
 
@@ -60,7 +60,7 @@ public final class EarthExplorer {
             away(player);
             return;
         }
-        Journeys journeys = Journeys.of(player.server);
+        Journeys journeys = Journeys.of(player.level().getServer());
         UUID id = player.getUUID();
         Seen last = LAST.put(id, new Seen(player.level().dimension(), player.getX(), player.getZ(), here));
         if (last != null) {
@@ -83,7 +83,7 @@ public final class EarthExplorer {
 
     /** A player left the Earth or stopped playing on it for now: whatever they do next is a fresh start. */
     static void away(ServerPlayer player) {
-        if (LAST.remove(player.getUUID()) != null) Journeys.of(player.server).endTrip(player.getUUID());
+        if (LAST.remove(player.getUUID()) != null) Journeys.of(player.level().getServer()).endTrip(player.getUUID());
     }
 
     /** A second's travel between two points, by any means but a teleport. */
@@ -124,8 +124,8 @@ public final class EarthExplorer {
 
     /** Gives a player a criterion of one of the Earth advancements, if they haven't got it. */
     static void award(ServerPlayer player, String name, String criterion) {
-        ResourceLocation id = IDS.computeIfAbsent(name, path -> ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth/" + path));
-        AdvancementHolder advancement = player.server.getAdvancements().get(id);
+        Identifier id = IDS.computeIfAbsent(name, path -> Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth/" + path));
+        AdvancementHolder advancement = player.level().getServer().getAdvancements().get(id);
         if (advancement != null) player.getAdvancements().award(advancement, criterion);
     }
 
@@ -149,8 +149,45 @@ public final class EarthExplorer {
         private static final String NAME = "earthplatform_journeys";
         private final Map<UUID, Journey> players = new HashMap<>();
 
+        private static final Codec<Journey> JOURNEY_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.listOf().fieldOf("countries").orElse(List.of())
+                        .forGetter(journey -> List.copyOf(journey.countries)),
+                Codec.DOUBLE.fieldOf("east").orElse(0.0).forGetter(journey -> journey.east),
+                Codec.DOUBLE.fieldOf("farthest").orElse(0.0).forGetter(journey -> journey.farthest)
+        ).apply(instance, (countries, east, farthest) -> {
+            Journey journey = new Journey();
+            journey.countries.addAll(countries);
+            journey.east = east;
+            journey.farthest = farthest;
+            return journey;
+        }));
+
+        // Codec map keys are the original UUID strings, keeping the previous saved-data layout readable.
+        private static final Codec<Journeys> CODEC = Codec.unboundedMap(Codec.STRING, JOURNEY_CODEC)
+                .xmap(Journeys::decode, Journeys::encode);
+        private static final SavedDataType<Journeys> TYPE = new SavedDataType<>(
+                Identifier.fromNamespaceAndPath("earthplatform", NAME), Journeys::new, CODEC, DataFixTypes.LEVEL);
+
         static Journeys of(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Journeys::new, Journeys::load, null), NAME);
+            return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        }
+
+        private static Journeys decode(Map<String, Journey> saved) {
+            Journeys result = new Journeys();
+            saved.forEach((key, journey) -> {
+                try {
+                    result.players.put(UUID.fromString(key), journey);
+                } catch (IllegalArgumentException ignored) {
+                    // Ignore corrupt legacy keys without discarding other players' journeys.
+                }
+            });
+            return result;
+        }
+
+        private Map<String, Journey> encode() {
+            Map<String, Journey> saved = new HashMap<>();
+            players.forEach((id, journey) -> saved.put(id.toString(), journey));
+            return saved;
         }
 
         private Journey journey(UUID player) { return players.computeIfAbsent(player, id -> new Journey()); }
@@ -183,32 +220,4 @@ public final class EarthExplorer {
             journey.east = 0;
             setDirty();
         }
-
-        private static Journeys load(CompoundTag tag, HolderLookup.Provider registries) {
-            Journeys journeys = new Journeys();
-            for (String key : tag.getAllKeys()) {
-                UUID id;
-                try { id = UUID.fromString(key); } catch (IllegalArgumentException ignored) { continue; }
-                CompoundTag saved = tag.getCompound(key);
-                Journey journey = journeys.journey(id);
-                for (Tag country : saved.getList("countries", Tag.TAG_STRING)) journey.countries.add(country.getAsString());
-                journey.east = saved.getDouble("east");
-                journey.farthest = saved.getDouble("farthest");
-            }
-            return journeys;
-        }
-
-        @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            players.forEach((id, journey) -> {
-                CompoundTag saved = new CompoundTag();
-                ListTag countries = new ListTag();
-                for (String country : journey.countries) countries.add(StringTag.valueOf(country));
-                saved.put("countries", countries);
-                saved.putDouble("east", journey.east);
-                saved.putDouble("farthest", journey.farthest);
-                tag.put(id.toString(), saved);
-            });
-            return tag;
-        }
-    }
-}
+    }}

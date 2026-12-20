@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "io.earthplatform.minecraft.cubic.mixin.compat",
   "plugin": "io.earthplatform.minecraft.cubic.compat.OptionalMixins",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
     "CreateSchematicLevelMixin",
     "CreateSchematicRailMixin",

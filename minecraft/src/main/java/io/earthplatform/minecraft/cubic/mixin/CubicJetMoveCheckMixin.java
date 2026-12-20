@@ -5,7 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.earthplatform.minecraft.cubic.jet.JetStream;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,9 +17,9 @@ abstract class CubicJetMoveCheckMixin {
     @Shadow public ServerPlayer player;
 
     @WrapOperation(method = "handleMovePlayer", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/GameRules;getBoolean(Lnet/minecraft/world/level/GameRules$Key;)Z"))
-    private boolean earthplatform$jetSpeed(GameRules rules, GameRules.Key<GameRules.BooleanValue> key, Operation<Boolean> original) {
-        if (key == GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK && player.isFallFlying() && JetStream.inCubic(player)) return true;
+            target = "Lnet/minecraft/world/level/gamerules/GameRules;get(Lnet/minecraft/world/level/gamerules/GameRule;)Ljava/lang/Object;"))
+    private Object earthplatform$jetSpeed(GameRules rules, GameRule<?> key, Operation<Object> original) {
+        if (key == GameRules.ELYTRA_MOVEMENT_CHECK && player.isFallFlying() && JetStream.inCubic(player)) return Boolean.TRUE;
         return original.call(rules, key);
     }
 }

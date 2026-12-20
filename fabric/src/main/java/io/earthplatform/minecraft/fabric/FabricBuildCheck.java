@@ -36,12 +36,12 @@ final class FabricBuildCheck {
 
     /** Both sides: the channel, and the server's half of the check. */
     static void register() {
-        PayloadTypeRegistry.configurationS2C().register(Build.TYPE, Build.CODEC);
-        PayloadTypeRegistry.configurationC2S().register(Build.TYPE, Build.CODEC);
+        PayloadTypeRegistry.clientboundConfiguration().register(Build.TYPE, Build.CODEC);
+        PayloadTypeRegistry.serverboundConfiguration().register(Build.TYPE, Build.CODEC);
         // A task added here runs before vanilla's configuration, and holds the client until it is completed.
         ServerConfigurationConnectionEvents.CONFIGURE.register((handler, server) -> handler.addTask(new Task(handler)));
         ServerConfigurationNetworking.registerGlobalReceiver(Build.TYPE, (client, context) -> {
-            ServerConfigurationPacketListenerImpl handler = context.networkHandler();
+            ServerConfigurationPacketListenerImpl handler = context.packetListener();
             String ours = version();
             if (BuildCheck.matches(ours, client.version())) handler.completeTask(BuildCheck.TASK);
             else handler.disconnect(BuildCheck.refuse(name(handler), ours, client.version()));
@@ -52,12 +52,12 @@ final class FabricBuildCheck {
         @Override public Type type() { return BuildCheck.TASK; }
 
         @Override public void start(Consumer<Packet<?>> sender) {
-            if (ServerConfigurationNetworking.canSend(handler, Build.TYPE)) sender.accept(ServerConfigurationNetworking.createS2CPacket(new Build(version())));
+            if (ServerConfigurationNetworking.canSend(handler, Build.TYPE)) sender.accept(ServerConfigurationNetworking.createClientboundPacket(new Build(version())));
             else handler.disconnect(BuildCheck.refuseAbsent(name(handler), version()));
         }
     }
 
-    private static String name(ServerConfigurationPacketListenerImpl handler) { return handler.getOwner().getName(); }
+    private static String name(ServerConfigurationPacketListenerImpl handler) { return handler.getOwner().name(); }
 
     /** The client's half, apart so a dedicated server never loads the client networking classes. */
     static final class Client {
@@ -74,7 +74,7 @@ final class FabricBuildCheck {
                 boolean earthServer = !client.isLocalServer() && ClientPlayNetworking.canSend(BuildCheck.toServerChannel());
                 Component tooOld = BuildCheck.tooOld(HEARD, earthServer, version());
                 // After the login packet is handled, so the disconnect screen shows the reason.
-                if (tooOld != null) client.tell(() -> handler.getConnection().disconnect(tooOld));
+                if (tooOld != null) client.execute(() -> handler.getConnection().disconnect(tooOld));
             });
         }
     }

@@ -345,12 +345,12 @@ final class CityBridges {
             double from=Math.max(start,s-r),to=Math.min(end,s+r);
             if (onDeck) {
                 double lo=Math.min(deckAt(from),deckAt(to)),hi=Math.max(deckAt(from),deckAt(to));
-                volumes.add(new Volume(lo-2,hi,RED_TERRACOTTA));
+                volumes.add(new Volume(lo-2,hi,DYED_TERRACOTTA.red()));
                 volumes.add(new Volume(lo,hi+1,paving(d,s,step)));
             }
             for (Tower tower : List.of(a,b)) if (Math.hypot(x+step*.5-tower.x,z+step*.5-tower.z)<80+step) {
                 for (Part p : tower.parts) if (p.intersects(x,z,step))
-                    volumes.add(new Volume(datum+p.base,datum+p.height,p.base==0?SMOOTH_SANDSTONE:RED_TERRACOTTA));
+                    volumes.add(new Volume(datum+p.base,datum+p.height,p.base==0?SMOOTH_SANDSTONE:DYED_TERRACOTTA.red()));
                 // The mapped upper portals stay open; bracing is confined below the deck.
                 double ts=(tower.x-a.x)*ux+(tower.z-a.z)*uz;
                 if (Math.abs(s-ts)<=3/scale+r && Math.abs(d)<=cableSide+r) {
@@ -378,14 +378,14 @@ final class CityBridges {
                 volumes.add(new Volume(deckAt(anchor)+6/scale,deckAt(anchor)+8/scale,SMOOTH_SANDSTONE));
             for (ApproachSupport support : supports) if (Math.abs(s-support.at)<1/scale+r) {
                 if (Math.abs(Math.abs(d)-cableSide)<1/scale+r)
-                    volumes.add(new Volume(support.base,support.top,RED_TERRACOTTA));
+                    volumes.add(new Volume(support.base,support.top,DYED_TERRACOTTA.red()));
                 if (Math.abs(d)<=cableSide+r) {
                     int panels=(int)Math.ceil((support.top-support.base)/(20/scale));
                     for (int i=0;i<panels;i++) {
                         double bottom=support.base+(support.top-support.base)*i/panels;
                         double top=support.base+(support.top-support.base)*(i+1)/panels;
                         brace(volumes,bottom,top,d,r,.65/scale);
-                        volumes.add(new Volume(top-.65/scale,top+.65/scale,RED_TERRACOTTA));
+                        volumes.add(new Volume(top-.65/scale,top+.65/scale,DYED_TERRACOTTA.red()));
                     }
                 }
             }
@@ -394,7 +394,7 @@ final class CityBridges {
                 double low=Math.min(cableAt(lo),cableAt(hi)),high=Math.max(cableAt(lo),cableAt(hi));
                 if (lo<=length*.5 && hi>=length*.5) low=Math.min(low,cableAt(length*.5));
                 if (lo<=0 && hi>=0 || lo<=length && hi>=length) high=Math.max(high,towerTop);
-                volumes.add(new Volume(low-.55/scale,high+.55/scale,RED_TERRACOTTA));
+                volumes.add(new Volume(low-.55/scale,high+.55/scale,DYED_TERRACOTTA.red()));
                 // A hanger is one point in plan. Rounding it out across every adjacent
                 // voxel closes the view through the portals when looking along the road.
                 double spacing=20*step/scale;
@@ -405,19 +405,19 @@ final class CityBridges {
                     if (hx>=x && hx<x+step && hz>=z && hz<z+step
                             && at>leftAnchor && at<rightAnchor
                             && Math.min(Math.abs(at),Math.abs(at-length))>step*12/scale)
-                        volumes.add(new Volume(deckAt(at)+1,cableAt(at),RED_TERRACOTTA));
+                        volumes.add(new Volume(deckAt(at)+1,cableAt(at),DYED_TERRACOTTA.red()));
                 }
             }
             if (Math.abs(Math.abs(d)-(halfWidth-.5/scale))<=r+.65/scale) {
-                volumes.add(new Volume(deckY-7/scale,deckY-6/scale,RED_TERRACOTTA));
-                volumes.add(new Volume(deckY+1,deckY+2,RED_TERRACOTTA));
+                volumes.add(new Volume(deckY-7/scale,deckY-6/scale,DYED_TERRACOTTA.red()));
+                volumes.add(new Volume(deckY+1,deckY+2,DYED_TERRACOTTA.red()));
                 double period=12/scale;
                 double a=triangle(from/period),b=triangle(to/period);
                 double low=Math.min(a,b),high=Math.max(a,b);
                 if (Math.floor(from/period)!=Math.floor(to/period)) low=0;
                 if (Math.floor(from/period-.5)!=Math.floor(to/period-.5)) high=1;
                 volumes.add(new Volume(deckY-6/scale+5/scale*low-.6/scale,
-                        deckY-6/scale+5/scale*high+.6/scale,RED_TERRACOTTA));
+                        deckY-6/scale+5/scale*high+.6/scale,DYED_TERRACOTTA.red()));
             }
             if (volumes.isEmpty()) return null;
             return new Slice(List.copyOf(volumes),onDeck?deckY:Integer.MAX_VALUE);
@@ -427,21 +427,21 @@ final class CityBridges {
             double q=Math.clamp((d+cableSide)/(2*cableSide),0,1);
             double pad=thickness+(top-bottom)*r/(2*cableSide);
             double y=bottom+(top-bottom)*q,other=bottom+(top-bottom)*(1-q);
-            volumes.add(new Volume(Math.max(bottom,y-pad),Math.min(top,y+pad),RED_TERRACOTTA));
-            volumes.add(new Volume(Math.max(bottom,other-pad),Math.min(top,other+pad),RED_TERRACOTTA));
+            volumes.add(new Volume(Math.max(bottom,y-pad),Math.min(top,y+pad),DYED_TERRACOTTA.red()));
+            volumes.add(new Volume(Math.max(bottom,other-pad),Math.min(top,other+pad),DYED_TERRACOTTA.red()));
         }
         private record ApproachSupport(double at,int base,double top) {}
         private Block paving(double d,double s,int step) {
             double across=Math.abs(d)*scale;
             if (across>halfWidth*scale-2.5) return SMOOTH_STONE;
             if (step==1) {
-                if (across<.5) return YELLOW_TERRACOTTA;
-                if (Math.abs(across-(halfWidth*scale-3))<.5) return WHITE_CONCRETE;
+                if (across<.5) return DYED_TERRACOTTA.yellow();
+                if (Math.abs(across-(halfWidth*scale-3))<.5) return CONCRETE.white();
                 double lane=3.3;
                 if (Math.abs(across-lane)<.4 || Math.abs(across-2*lane)<.4)
-                    if (Math.floorMod((int)Math.floor(s*scale),12)<5) return WHITE_CONCRETE;
+                    if (Math.floorMod((int)Math.floor(s*scale),12)<5) return CONCRETE.white();
             }
-            return GRAY_CONCRETE;
+            return CONCRETE.gray();
         }
         private static double triangle(double x) { return Math.abs(2*(x-Math.floor(x))-1); }
     }

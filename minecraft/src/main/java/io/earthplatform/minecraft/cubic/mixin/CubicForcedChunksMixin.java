@@ -32,7 +32,7 @@ abstract class CubicForcedChunksMixin {
     private void earthplatform$heights(int chunkX, int chunkZ, boolean add, CallbackInfoReturnable<Boolean> result) {
         ServerLevel self = (ServerLevel) (Object) this;
         if (!result.getReturnValueZ() || CubicLevel.of(self) == null) return;
-        long chunk = new ChunkPos(chunkX, chunkZ).toLong();
+        long chunk = ChunkPos.pack(chunkX, chunkZ);
         if (add) ForcedHeights.of(self).ensure(chunk);
         else ForcedHeights.of(self).clear(chunk);
     }

@@ -45,10 +45,10 @@ abstract class CubicWaterTintMixin {
         if (cached != null && cached[0] == access) {
             return (IdentityHashMap<Biome, Integer>) cached[1];
         }
-        Registry<Biome> registry = access.registryOrThrow(Registries.BIOME);
+        Registry<Biome> registry = access.lookupOrThrow(Registries.BIOME);
         IdentityHashMap<Biome, Integer> built = new IdentityHashMap<>(DARK.size() * 2);
         for (Map.Entry<ResourceKey<Biome>, Integer> entry : DARK.entrySet()) {
-            Biome b = registry.get(entry.getKey());
+            Biome b = registry.get(entry.getKey()).map(Holder::value).orElse(null);
             if (b != null) built.put(b, entry.getValue());
         }
         earthplatform$tintCache = new Object[] {access, built};

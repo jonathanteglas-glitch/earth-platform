@@ -60,7 +60,7 @@ public final class EarthExplorer {
             away(player);
             return;
         }
-        Journeys journeys = Journeys.of(player.server);
+        Journeys journeys = Journeys.of(player.level().getServer());
         UUID id = player.getUUID();
         Seen last = LAST.put(id, new Seen(player.level().dimension(), player.getX(), player.getZ(), here));
         if (last != null) {
@@ -83,7 +83,7 @@ public final class EarthExplorer {
 
     /** A player left the Earth or stopped playing on it for now: whatever they do next is a fresh start. */
     static void away(ServerPlayer player) {
-        if (LAST.remove(player.getUUID()) != null) Journeys.of(player.server).endTrip(player.getUUID());
+        if (LAST.remove(player.getUUID()) != null) Journeys.of(player.level().getServer()).endTrip(player.getUUID());
     }
 
     /** A second's travel between two points, by any means but a teleport. */
@@ -125,7 +125,7 @@ public final class EarthExplorer {
     /** Gives a player a criterion of one of the Earth advancements, if they haven't got it. */
     static void award(ServerPlayer player, String name, String criterion) {
         Identifier id = IDS.computeIfAbsent(name, path -> Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth/" + path));
-        AdvancementHolder advancement = player.server.getAdvancements().get(id);
+        AdvancementHolder advancement = player.level().getServer().getAdvancements().get(id);
         if (advancement != null) player.getAdvancements().award(advancement, criterion);
     }
 

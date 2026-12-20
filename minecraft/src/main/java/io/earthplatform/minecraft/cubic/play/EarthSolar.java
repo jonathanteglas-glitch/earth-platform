@@ -182,11 +182,11 @@ public final class EarthSolar {
      * {@link Float#NaN} when localized day/night is off or the level is not a server Earth world.
      */
     public static float serverTimeOfDay(Level level, double x, double z) {
-        if (level.isClientSide || !EarthConfig.LOCALIZED_DAY_NIGHT.get() || level.dimensionType().hasFixedTime()) return Float.NaN;
+        if (level.isClientSide() || !EarthConfig.LOCALIZED_DAY_NIGHT.get() || level.dimensionType().hasFixedTime()) return Float.NaN;
         if (!(CubicLevel.of(level) instanceof ServerCubeWorld cubes) || !(cubes.generator() instanceof EarthGenerator earth)) return Float.NaN;
         GeoPoint point = geographic(earth.grid(), x, z);
         if (point == null) return Float.NaN;
-        return timeOfDay(level.getDayTime(), 0.0F, point.latitude(), point.longitude(), EarthConfig.YEAR_LENGTH_DAYS.get());
+        return timeOfDay(level.getDefaultClockTime(), 0.0F, point.latitude(), point.longitude(), EarthConfig.YEAR_LENGTH_DAYS.get());
     }
 
     private static float clampTimeOfDay(double value) {

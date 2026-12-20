@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import io.earthplatform.minecraft.cubic.gen.SurfaceGenerator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -420,11 +421,11 @@ public final class CubicEvents {
             if (ground <= Math.max(generator.surfaceY(x, z), generator.waterY(x, z))
                     || !loaded(cubes, x, ground, z, loadAll) || !open(cubes, x, y, z) || !open(cubes, x, y + 1, z)) return null;
             var roof = cubes.getBlockState(new BlockPos(x, ground, z));
-            if (!roof.isSolid() || roof.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW)) return null;
+            if (!roof.isFaceSturdy(cubes, new BlockPos(x, ground, z), Direction.UP) || roof.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW)) return null;
             return new Vec3(x + 0.5, y, z + 0.5);
         }
         // Under a closed canopy, clear the leaves where the player stands rather than land on the treetops.
-        if (cubes.getBlockState(new BlockPos(x, y - 1, z)).isSolid() && leafy(cubes, x, y, z) && leafy(cubes, x, y + 1, z)) {
+        if (cubes.getBlockState(new BlockPos(x, y - 1, z)).isFaceSturdy(cubes, new BlockPos(x, y - 1, z), Direction.UP) && leafy(cubes, x, y, z) && leafy(cubes, x, y + 1, z)) {
             clearLeaves(cubes, x, y, z);
             return new Vec3(x + 0.5, y, z + 0.5);
         }
@@ -774,7 +775,7 @@ public final class CubicEvents {
         int[][] around = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
         for (int dy = 0; dy >= -1; dy--) for (int[] d : around) {
             net.minecraft.core.BlockPos feet = new net.minecraft.core.BlockPos(x + d[0], y + dy, z + d[1]);
-            if (cubes.getBlockState(feet.below()).isSolid() && cubes.getBlockState(feet).isAir() && cubes.getBlockState(feet.above()).isAir()) return feet;
+            if (cubes.getBlockState(feet.below()).isFaceSturdy(cubes, feet.below(), Direction.UP) && cubes.getBlockState(feet).isAir() && cubes.getBlockState(feet.above()).isAir()) return feet;
         }
         return null;
     }

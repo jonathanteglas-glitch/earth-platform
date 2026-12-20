@@ -42,6 +42,6 @@ abstract class SableRenderOffsetMixin {
     @ModifyReturnValue(method = "translation", require = 0, at = @At("RETURN"))
     private static Vec3 earthplatform$relativeTranslation(Vec3 translation) {
         if (translation == Vec3.ZERO || !earthplatform$earth()) return translation;
-        return translation.subtract(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        return translation.subtract(Minecraft.getInstance().gameRenderer.mainCamera().position());
     }
 }

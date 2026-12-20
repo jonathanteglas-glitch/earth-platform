@@ -42,7 +42,7 @@ abstract class ColdSweatBiomeTempMixin {
             if (pos != null) {
                 double celsius = EarthTemperature.celsius(level, pos.getX(), pos.getY(), pos.getZ());
                 if (Double.isFinite(celsius)) {
-                    return EarthTemperature.coldSweatDiurnal(celsius, level.dayTime(), biome.value().hasPrecipitation());
+                    return EarthTemperature.coldSweatDiurnal(celsius, level.getDayTime(), biome.value().hasPrecipitation());
                 }
             }
         }

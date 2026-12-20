@@ -256,7 +256,8 @@ public final class LocalPipe {
         if (!ENABLED || player.connection == null || !CHANNELS.containsKey(dimension)) return false;
         if (isBypassDisabled()) return false;
         if (Platform.INSTANCE.channel(player) != null) return false;
-        return player.server == null || player.server.isSingleplayerOwner(player.getGameProfile());
+        var server = player.level().getServer();
+        return server == null || server.isSingleplayerOwner(player.nameAndId());
     }
 
     /** Current near-cube epoch for {@code dimension}, or 0 if no local channel is attached. */

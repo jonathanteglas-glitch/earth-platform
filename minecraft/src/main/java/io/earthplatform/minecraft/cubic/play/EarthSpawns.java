@@ -1,12 +1,6 @@
 package io.earthplatform.minecraft.cubic.play;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.world.level.saveddata.SavedDataType;
-
-import com.mojang.serialization.Codec;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -15,8 +9,9 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -28,9 +23,6 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  */
 public final class EarthSpawns extends SavedData {
     private static final String NAME = "earthplatform_spawns";
-    private static final Codec<EarthSpawns> CODEC = CompoundTag.CODEC.xmap(EarthSpawns::load, EarthSpawns::save);
-    private static final SavedDataType<EarthSpawns> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath("earthplatform", NAME), EarthSpawns::new, CODEC, DataFixTypes.LEVEL);
     private static final Codec<EarthSpawns> CODEC = CompoundTag.CODEC.xmap(EarthSpawns::load, EarthSpawns::saveTag);
     private static final SavedDataType<EarthSpawns> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("earthplatform", NAME), EarthSpawns::new, CODEC, DataFixTypes.LEVEL);
@@ -161,8 +153,9 @@ public final class EarthSpawns extends SavedData {
                     b.getDoubleOr("north", 0.0), b.getDoubleOr("east", 0.0), b.getStringOr("country", ""));
         }
         spawns.raceDay = tag.getLongOr("raceDay", -1L);
-        for (Tag id : tag.getListOrEmpty("started")) {
-            try { spawns.started.add(UUID.fromString(id.asString().orElse(""))); } catch (IllegalArgumentException ignored) {}
+        ListTag started = tag.getListOrEmpty("started");
+        for (int i = 0; i < started.size(); i++) {
+            try { spawns.started.add(UUID.fromString(started.getStringOr(i, ""))); } catch (IllegalArgumentException ignored) {}
         }
         return spawns;
     }

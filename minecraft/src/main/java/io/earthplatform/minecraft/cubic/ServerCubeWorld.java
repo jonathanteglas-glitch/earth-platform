@@ -89,6 +89,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.Fluid;
@@ -227,10 +228,10 @@ public final class ServerCubeWorld extends CubeWorld {
         this.server = level;
         this.generator = generator;
         generator.attach(level);
-        this.codec = new CubeCodec(level.registryAccess().registryOrThrow(Registries.BIOME));
-        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
-        this.standInStates = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
-        this.standInBiomes = new PalettedContainer<>(biomes.asHolderIdMap(), biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS), PalettedContainer.Strategy.SECTION_BIOMES);
+        this.codec = new CubeCodec(level.registryAccess().lookupOrThrow(Registries.BIOME));
+        var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        this.standInStates = new PalettedContainer<>(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
+        this.standInBiomes = new PalettedContainer<>(biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS), Strategy.createForBiomes(biomes.asHolderIdMap()));
         this.standIn = CubeCodec.sectionBytes(new LevelChunkSection(this.standInStates, this.standInBiomes));
         this.storage = new CubeStorage(DimensionType.getStorageFolder(level.dimension(),
                 level.getServer().getWorldPath(LevelResource.ROOT)).resolve("cubes"));
@@ -242,7 +243,7 @@ public final class ServerCubeWorld extends CubeWorld {
             // emptying them cost up to the whole far store, some 40 s of every core to make again.
             if (columns != null && problem.keptAs() != null) columns.savesLost();
         });
-        this.far = new FarServer(generator, storage, codec, level.registryAccess().registryOrThrow(Registries.BIOME));
+        this.far = new FarServer(generator, storage, codec, level.registryAccess().lookupOrThrow(Registries.BIOME));
         this.zoom = new ZoomServer(this);
         int cores = Runtime.getRuntime().availableProcessors();
         int defaultThreads = cores <= 8 ? Math.max(2, cores - 2) : Math.clamp(cores - 4, 2, 16);
@@ -525,7 +526,7 @@ public final class ServerCubeWorld extends CubeWorld {
             CubeCodec.Decoded decoded = codec.read(saved, key);
             generator.loaded(x, y, z);
             return new Ready(key, x, y, z, decoded.section(), decoded.blockEntities(), CubeCodec.tags(saved, CubeCodec.ENTITIES), decoded.pendingTicks(), true,
-                    !saved.getBoolean(CubeCodec.UNTOUCHED), saved.getBoolean(CubeCodec.UNPOPULATED), false, null, openFaces(decoded.section()), null);
+                    !saved.getBooleanOr(CubeCodec.UNTOUCHED, false), saved.getBooleanOr(CubeCodec.UNPOPULATED, false), false, null, openFaces(decoded.section()), null);
         } catch (IOException | RuntimeException failure) {
             EarthPlatformMod.LOGGER.error("Could not read saved cube {}; regenerating it", CubeKey.toString(key), failure);
             return null;

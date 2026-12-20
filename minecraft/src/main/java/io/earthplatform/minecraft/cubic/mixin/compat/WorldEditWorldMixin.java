@@ -90,7 +90,7 @@ abstract class WorldEditWorldMixin {
         if (cubes == null) return original.call(chunk, index);
         LevelChunkSection section = WorldEditCompat.biomeSection(cubes, pos);
         // A cube that can't be had takes the biome in a throwaway section rather than the carrier's.
-        return section != null ? section : new LevelChunkSection(chunk.getLevel().registryAccess().registryOrThrow(Registries.BIOME));
+        return section != null ? section : new LevelChunkSection(chunk.getLevel().registryAccess().lookupOrThrow(Registries.BIOME));
     }
 
     @WrapOperation(method = "doRegen", require = 0,

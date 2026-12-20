@@ -18,6 +18,6 @@ abstract class JourneyMapSnapshotMixin {
     @Inject(method = "fromLevelChunk", at = @At("HEAD"), cancellable = true, require = 0)
     private static void earthplatform$cubicSnapshot(LevelChunk chunk, DataLayer light, CallbackInfoReturnable<Object> result) {
         if (chunk != null && chunk.getLevel() != null && Cubic.isCubic(chunk.getLevel().dimension()))
-            result.setReturnValue(JourneyMapCompat.snapshot(CubicMaps.column(chunk.getPos().x, chunk.getPos().z)));
+            result.setReturnValue(JourneyMapCompat.snapshot(CubicMaps.column(chunk.getPos().x(), chunk.getPos().z())));
     }
 }

@@ -47,7 +47,7 @@ abstract class ColdSweatWorldHelperMixin {
         if (chunk instanceof LevelChunk carrier) {
             CubeWorld cubes = CubicLevel.at(carrier.getLevel(), carrier.getPos().getMinBlockX(), carrier.getPos().getMinBlockZ());
             if (cubes != null) {
-                Cube cube = cubes.cube(CubeKey.pack(carrier.getPos().x, y >> 4, carrier.getPos().z));
+                Cube cube = cubes.cube(CubeKey.pack(carrier.getPos().x(), y >> 4, carrier.getPos().z()));
                 if (cube != null) result.setReturnValue(cube.section);
             }
         }

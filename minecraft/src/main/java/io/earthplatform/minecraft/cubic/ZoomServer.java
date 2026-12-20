@@ -431,7 +431,7 @@ public final class ZoomServer {
         return new PlayerHandle() {
             @Override public UUID id() { return player.getUUID(); }
             @Override public boolean alive() { return player.isAlive() && !player.hasDisconnected(); }
-            @Override public boolean inDimension() { return player.serverLevel() == world.serverLevel(); }
+            @Override public boolean inDimension() { return player.level() == world.serverLevel(); }
             @Override public double eyeX() { return player.getX(); }
             @Override public double eyeY() { return player.getEyeY(); }
             @Override public double eyeZ() { return player.getZ(); }
@@ -520,7 +520,7 @@ public final class ZoomServer {
         if (closed) return;
         Session session = sessions.get(player.getUUID());
         if (session == null) return;
-        if (CubicLevel.of(player.serverLevel()) instanceof ServerCubeWorld world) {
+        if (CubicLevel.of(player.level()) instanceof ServerCubeWorld world) {
             session.player = wrapPlayer(player, world);
         }
         handleAim(session.player, aim);
@@ -647,7 +647,7 @@ public final class ZoomServer {
         ServerCubeWorld world = null;
         List<PlayerHandle> handles = new ArrayList<>(players.size());
         for (ServerPlayer player : players) {
-            if (world == null && CubicLevel.of(player.serverLevel()) instanceof ServerCubeWorld w) world = w;
+            if (world == null && CubicLevel.of(player.level()) instanceof ServerCubeWorld w) world = w;
             if (world != null) handles.add(wrapPlayer(player, world));
         }
         tickHandles(handles);

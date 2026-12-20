@@ -14,15 +14,15 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractorExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
@@ -38,7 +38,7 @@ public final class EarthGlobeScreen extends Screen {
     private static final double LIMIT = 80;
     private static final double MAX_ZOOM = 12.5;
     private static final int TOP = 24, BOTTOM = 56;
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("earthplatform", "dynamic/globe_picker");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("earthplatform", "dynamic/globe_picker");
     /** Translation keys of the survival map. */
     static final String LOOK = "earthplatform.map.look";
 
@@ -212,17 +212,17 @@ public final class EarthGlobeScreen extends Screen {
 
     // Drawing ----------------------------------------------------------------------------------------
 
-    @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+    @Override public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
         if (flight != null) {
             renderBackground(gui, mouseX, mouseY, partialTick);
             return;
         }
         if (done != null && look()) done.active = pinned && compass();
-        super.render(gui, mouseX, mouseY, partialTick);
-        gui.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
+        super.extractRenderState(gui, mouseX, mouseY, partialTick);
+        gui.centeredText(font, title, width / 2, 8, 0xFFFFFF);
         Component stretch = stretch();
-        gui.drawCenteredString(font, status(), width / 2, height - (stretch != null ? 51 : 48), 0x9FD7FF);
-        if (stretch != null) gui.drawCenteredString(font, stretch, width / 2, height - 40, 0xA0A0A0);
+        gui.centeredText(font, status(), width / 2, height - (stretch != null ? 51 : 48), 0x9FD7FF);
+        if (stretch != null) gui.centeredText(font, stretch, width / 2, height - 40, 0xA0A0A0);
         if (searching()) {
             int x = search.getX(), y = search.getY() + search.getHeight() + 3;
             // Above everything else on the screen, as a tooltip is: the globe's own texts must not show through.
@@ -232,7 +232,7 @@ public final class EarthGlobeScreen extends Screen {
             for (int row = 0; row < results.size(); row++) {
                 boolean over = mouseX >= x && mouseX < x + SEARCH_WIDTH && mouseY >= y + row * ROW && mouseY < y + (row + 1) * ROW;
                 if (over || row == 0) gui.fill(x, y + row * ROW, x + SEARCH_WIDTH, y + (row + 1) * ROW, over ? 0x60FFFFFF : 0x30FFFFFF);
-                gui.drawString(font, font.plainSubstrByWidth(results.get(row).label(), SEARCH_WIDTH - 6), x + 3, y + row * ROW + 2, 0xFFFFFF);
+                gui.text(font, font.plainSubstrByWidth(results.get(row).label(), SEARCH_WIDTH - 6), x + 3, y + row * ROW + 2, 0xFFFFFF);
             }
             gui.pose().popPose();
             return;
@@ -243,7 +243,7 @@ public final class EarthGlobeScreen extends Screen {
     }
 
     /** The globe, its markers and the bars behind the buttons; widgets draw over this. */
-    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+    @Override public void renderBackground(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
         if (flight != null) {
             renderFlight(gui);
             return;
@@ -268,7 +268,7 @@ public final class EarthGlobeScreen extends Screen {
             gui.fill(px - 2, py - 2, px + 2, py + 2, 0xFF000000);
             gui.fill(px - 1, py - 1, px + 1, py + 1, over ? 0xFFFFFFFF : 0xFFFFD34D);
             if (over) hover = new Hover(place, mouseX, mouseY);
-            else if (zoom >= 3) gui.drawString(font, place.name(), px + 4, py - 4, 0xFFFFE9A8);
+            else if (zoom >= 3) gui.text(font, place.name(), px + 4, py - 4, 0xFFFFE9A8);
         }
         if (keys == null || !keys.endsWith("guess")) for (EarthMap.Other other : others) {
             double[] at = project(other.latitude(), other.longitude(), cx, cy, r);
@@ -276,7 +276,7 @@ public final class EarthGlobeScreen extends Screen {
             int px = (int) Math.round(at[0]), py = (int) Math.round(at[1]);
             gui.fill(px - 3, py - 3, px + 3, py + 3, 0xFF000000);
             gui.fill(px - 2, py - 2, px + 2, py + 2, 0xFF5CFF8A);
-            gui.drawString(font, other.name(), px + 5, py - 4, 0xFFB8FFC8);
+            gui.text(font, other.name(), px + 5, py - 4, 0xFFB8FFC8);
         }
         overTarget = false;
         if (targetLat == targetLat) {
@@ -304,7 +304,7 @@ public final class EarthGlobeScreen extends Screen {
     }
 
     /** The globe of a trip in flight, over the world, with the destination pinned and a caption. */
-    private void renderFlight(GuiGraphics gui) {
+    private void renderFlight(GuiGraphicsExtractor gui) {
         flight.tick();
         if (flight == null || minecraft.screen != this) return;
         if (ahead.isEmpty()) {
@@ -339,10 +339,10 @@ public final class EarthGlobeScreen extends Screen {
                 .orElse(Component.translatable("earthplatform.map.flying", String.format(Locale.ROOT, "%.4f, %.4f", pinLat, pinLon)));
         int w = font.width(caption) + 16;
         gui.fill((width - w) / 2, height - 34, (width + w) / 2, height - 18, 0x90000000);
-        gui.drawCenteredString(font, caption, width / 2, height - 30, 0xFFFFFF);
+        gui.centeredText(font, caption, width / 2, height - 30, 0xFFFFFF);
         if (flight.waiting()) {
             Component note = Component.translatable("earthplatform.map.loading", ".".repeat((int) (now / 400 % 3) + 1));
-            gui.drawCenteredString(font, note, width / 2, height - 14, 0xC0FFFFFF);
+            gui.centeredText(font, note, width / 2, height - 14, 0xC0FFFFFF);
         }
         gui.setColor(1, 1, 1, 1);
         RenderSystem.disableBlend();
@@ -415,21 +415,21 @@ public final class EarthGlobeScreen extends Screen {
         changed();
     }
 
-    private void drawCorners(GuiGraphics gui, long now) {
+    private void drawCorners(GuiGraphicsExtractor gui, long now) {
         int bottom = top + globeHeight();
         Component credit = Component.translatable("earthplatform.globe.credit");
-        gui.drawString(font, credit, width - font.width(credit) - 4, top + 4, 0x80FFFFFF);
+        gui.text(font, credit, width - font.width(credit) - 4, top + 4, 0x80FFFFFF);
         Component note = null;
         if (imagery.unreachable()) note = Component.translatable("earthplatform.globe.offline");
         else if (imagery.pending() > 0) note = Component.translatable("earthplatform.globe.loading", ".".repeat((int) (now / 400 % 3) + 1));
         if (note == null) note = Component.translatable("earthplatform.globe.controls");
-        gui.drawString(font, note, 4, bottom - 10, 0xC0FFFFFF);
+        gui.text(font, note, 4, bottom - 10, 0xC0FFFFFF);
         if (canInspect()) {
             Component hint = Component.translatable("earthplatform.globe.profile");
             int x = width - font.width(hint) - 5;
             int y = bottom - (x > font.width(note) + 8 ? 10 : 22);
             gui.fill(x-3,y-2,width-2,y+9,0xB006101B);
-            gui.drawString(font, hint, x, y, 0xFF99E6DD);
+            gui.text(font, hint, x, y, 0xFF99E6DD);
         }
     }
 
@@ -439,7 +439,7 @@ public final class EarthGlobeScreen extends Screen {
 
     private boolean inspect() { return canInspect() && hasShiftDown() && !dragging; }
 
-    private void drawProfile(GuiGraphics gui, int mouseX, int mouseY, double cx, double cy, double r) {
+    private void drawProfile(GuiGraphicsExtractor gui, int mouseX, int mouseY, double cx, double cy, double r) {
         double[] target = unproject(mouseX, mouseY);
         if (target == null) return;
         if (profile == null || profileLat != target[0] || profileLon != target[1]
@@ -464,12 +464,12 @@ public final class EarthGlobeScreen extends Screen {
         gui.fill(x-6,y-6,x+127,y-5,0xFF68D9CD);
         String distance = profile.kilometres() < 1 ? Math.round(profile.kilometres()*1000) + " m"
                 : String.format(Locale.ROOT,"%.1f km",profile.kilometres());
-        gui.drawString(font, distance, x, y, 0xFFFFFFFF);
+        gui.text(font, distance, x, y, 0xFFFFFFFF);
         int end = heights[heights.length-1];
         String altitude = end == TerrainProfile.UNKNOWN ? "—" : "~" + end + " m";
-        gui.drawString(font, altitude, x+121-font.width(altitude), y, 0xFF94FFEC);
+        gui.text(font, altitude, x+121-font.width(altitude), y, 0xFF94FFEC);
         if (profile.high() < profile.low()) {
-            gui.drawCenteredString(font, Component.translatable("earthplatform.globe.noProfile"),x+60,y+25,0xFFB9CADA);
+            gui.centeredText(font, Component.translatable("earthplatform.globe.noProfile"),x+60,y+25,0xFFB9CADA);
             return;
         }
         int span = Math.max(10, profile.high()-profile.low());
@@ -483,18 +483,18 @@ public final class EarthGlobeScreen extends Screen {
             gui.fill(x+i,y+36-h,x+i+1,y+37-h,0xFF92EBDD);
         }
         String range = profile.low() + " … " + profile.high() + " m";
-        gui.drawCenteredString(font, Component.literal(range), x+60,y+42,0xFFB9CADA);
+        gui.centeredText(font, Component.literal(range), x+60,y+42,0xFFB9CADA);
     }
 
     /** A blue dot ringed in white where the player is. */
-    private void drawHere(GuiGraphics gui, int x, int y) {
+    private void drawHere(GuiGraphicsExtractor gui, int x, int y) {
         gui.fill(x - 4, y - 4, x + 4, y + 4, 0xFF000000);
         gui.fill(x - 3, y - 3, x + 3, y + 3, 0xFFFFFFFF);
         gui.fill(x - 2, y - 2, x + 2, y + 2, 0xFF2F7DF6);
     }
 
     /** A red ring with a white heart where the player's compass points now. */
-    private void drawTarget(GuiGraphics gui, int x, int y) {
+    private void drawTarget(GuiGraphicsExtractor gui, int x, int y) {
         gui.fill(x - 5, y - 5, x + 5, y + 5, 0xFF000000);
         gui.fill(x - 4, y - 4, x + 4, y + 4, 0xFFE8322E);
         gui.fill(x - 2, y - 2, x + 2, y + 2, 0xFF000000);
@@ -502,7 +502,7 @@ public final class EarthGlobeScreen extends Screen {
     }
 
     /** Great-circle markers share the camera path. Hide the far side, including across the date line. */
-    private void drawRoute(GuiGraphics gui, double lat, double lon, double cx, double cy, double r) {
+    private void drawRoute(GuiGraphicsExtractor gui, double lat, double lon, double cx, double cy, double r) {
         double length = FlightPath.angle(lat, lon, pinLat, pinLon) * r;
         if (length < 14 || length > 2000) return;
         int count = (int) Math.min(200, Math.ceil(length / 5));
@@ -516,7 +516,7 @@ public final class EarthGlobeScreen extends Screen {
         }
     }
 
-    private void drawPin(GuiGraphics gui, int x, int y) {
+    private void drawPin(GuiGraphicsExtractor gui, int x, int y) {
         gui.fill(x - 1, y - 9, x + 2, y, 0xFF000000);
         gui.fill(x, y - 8, x + 1, y, 0xFFFFFFFF);
         gui.fill(x - 3, y - 13, x + 4, y - 6, 0xFF000000);

@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL12C;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL21C;
@@ -234,13 +235,7 @@ final class FarTextureArray {
             int srcW = sprite.contents().width();
             int srcH = sprite.contents().height();
             if (srcW <= 0 || srcH <= 0) return null;
-            int[] abgrPixels = new int[srcW * srcH];
-            for (int y = 0; y < srcH; y++) {
-                int row = y * srcW;
-                for (int x = 0; x < srcW; x++) {
-                    abgrPixels[row + x] = image.getPixelRGBA(x, y);
-                }
-            }
+            int[] abgrPixels = image.getPixelsABGR();
             return buildMipChain(srcW, srcH, abgrPixels);
         } catch (RuntimeException unreadable) {
             return null;

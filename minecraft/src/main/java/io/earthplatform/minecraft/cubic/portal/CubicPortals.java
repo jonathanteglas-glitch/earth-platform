@@ -15,11 +15,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.BlockUtil;
+import net.minecraft.util.BlockUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -72,7 +72,7 @@ public final class CubicPortals {
      * What a Nether portal in the Nether does with an entity this tick, when it leads to the cubic world: the move
      * there, or none yet ({@link #WAIT}) while the cubes at its exit are made.
      */
-    public record Exit(@Nullable DimensionTransition transition) {}
+    public record Exit(@Nullable TeleportTransition transition) {}
 
     /** No move this tick: the cubes at the exit are being made, and the entity stays in the portal to try again. */
     public static final Exit WAIT = new Exit(null);
@@ -154,13 +154,13 @@ public final class CubicPortals {
 
         BlockUtil.FoundRectangle exit;
         // The exit keeps a portal ticket, as vanilla's does: what keeps a portal item loop's far side loaded and ticking.
-        DimensionTransition.PostDimensionTransition after;
+        TeleportTransition.PostTeleportTransition after;
         if (found != null) {
             BlockState state = cubes.getBlockState(found);
             exit = BlockUtil.getLargestRectangleAround(found, state.getValue(NetherPortalBlock.AXIS), 21, Direction.Axis.Y, 21,
                     pos -> cubes.getBlockState(pos) == state);
             BlockPos ticketAt = found;
-            after = DimensionTransition.PLAY_PORTAL_SOUND.then(arrived -> arrived.placePortalTicket(ticketAt));
+            after = TeleportTransition.PLAY_PORTAL_SOUND.then(arrived -> arrived.placePortalTicket(ticketAt));
         } else {
             // A new portal: the ground under it is read off the server thread, as a generator may fetch it over the network.
             if (crossing.ground == null) {
@@ -182,7 +182,7 @@ public final class CubicPortals {
             if (!buildReady(cubes, hold, crossing.x, ground, crossing.z)) return waiting(entity, crossing, now);
             Direction.Axis axis = nether.getBlockState(portal).getOptionalValue(NetherPortalBlock.AXIS).orElse(Direction.Axis.X);
             exit = build(cubic, cubes, crossing.x, ground, crossing.z, axis);
-            after = DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET);
+            after = TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET);
         }
         CROSSINGS.remove(id);
         return new Exit(NetherPortalAccess.earthplatform$exit(entity, portal, exit, cubic, after));

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import javax.annotation.Nullable;
 
@@ -17,7 +18,7 @@ import javax.annotation.Nullable;
 final class CubeBuffer implements AutoCloseable {
     @Nullable private GpuBuffer vertices;
     @Nullable private GpuBuffer indices;
-    @Nullable private VertexFormat.IndexType indexType;
+    @Nullable private Object indexType;
     private int indexCount;
     private boolean sorted;
 
@@ -45,7 +46,7 @@ final class CubeBuffer implements AutoCloseable {
             if (sorted) {
                 indices = RenderSystem.getDevice().createBuffer(
                         () -> "Earth Platform sorted cube indices", GpuBuffer.USAGE_INDEX, ownIndices);
-                indexType = state.indexType();
+                indexType = invokeNoArgs(state, "indexType");
             } else {
                 indexType = null;
             }
@@ -63,13 +64,37 @@ final class CubeBuffer implements AutoCloseable {
 
         if (sorted) {
             if (indices == null || indexType == null) return;
-            pass.setIndexBuffer(indices, indexType);
+            bindIndexBuffer(pass, indices, indexType);
         } else {
             RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-            pass.setIndexBuffer(sequential.getBuffer(indexCount), sequential.type());
+            bindIndexBuffer(pass, sequential.getBuffer(indexCount), invokeNoArgs(sequential, "type"));
         }
 
         pass.drawIndexed(0, 0, indexCount, 1);
+    }
+
+    private static Object invokeNoArgs(Object target, String method) {
+        try {
+            return target.getClass().getMethod(method).invoke(target);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Minecraft 26.2 GPU method unavailable: " + method, failure);
+        }
+    }
+
+    private static void bindIndexBuffer(RenderPass pass, GpuBuffer indices, Object type) {
+        try {
+            for (Method method : pass.getClass().getMethods()) {
+                if (method.getName().equals("setIndexBuffer") && method.getParameterCount() == 2
+                        && method.getParameterTypes()[0].isAssignableFrom(GpuBuffer.class)
+                        && method.getParameterTypes()[1].isInstance(type)) {
+                    method.invoke(pass, indices, type);
+                    return;
+                }
+            }
+            throw new NoSuchMethodException("RenderPass.setIndexBuffer");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Minecraft 26.2 index buffer binding failed", failure);
+        }
     }
 
     private void closeBuffers() {

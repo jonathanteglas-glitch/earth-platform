@@ -16,7 +16,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -121,7 +121,7 @@ public final class CubeCodec {
         if (!pendingTicks.blocks().isEmpty()) {
             ListTag list = new ListTag();
             for (PendingTick<Block> tick : pendingTicks.blocks()) {
-                ResourceLocation id = BuiltInRegistries.BLOCK.getKey(tick.type());
+                Identifier id = BuiltInRegistries.BLOCK.getKey(tick.type());
                 if (id == null) continue;
                 list.add(tickTag(id, tick.pos(), tick.delay(), tick.priority()));
             }
@@ -131,7 +131,7 @@ public final class CubeCodec {
             ListTag list = new ListTag();
             for (PendingTick<Fluid> tick : pendingTicks.fluids()) {
                 if (tick.type() == Fluids.EMPTY) continue;
-                ResourceLocation id = BuiltInRegistries.FLUID.getKey(tick.type());
+                Identifier id = BuiltInRegistries.FLUID.getKey(tick.type());
                 if (id == null) continue;
                 list.add(tickTag(id, tick.pos(), tick.delay(), tick.priority()));
             }
@@ -139,7 +139,7 @@ public final class CubeCodec {
         }
     }
 
-    private static CompoundTag tickTag(ResourceLocation id, BlockPos pos, int delay, TickPriority priority) {
+    private static CompoundTag tickTag(Identifier id, BlockPos pos, int delay, TickPriority priority) {
         CompoundTag entry = new CompoundTag();
         entry.putString("id", id.toString());
         entry.putInt("x", pos.getX());
@@ -211,7 +211,7 @@ public final class CubeCodec {
                 List<PendingTick<Block>> parsed = new ArrayList<>(list.size());
                 for (Tag raw : list) {
                     CompoundTag entry = (CompoundTag) raw;
-                    ResourceLocation id = ResourceLocation.tryParse(entry.getString("id"));
+                    Identifier id = Identifier.tryParse(entry.getString("id"));
                     if (id == null) continue;
                     var block = BuiltInRegistries.BLOCK.getOptional(id);
                     if (block.isEmpty()) continue;
@@ -233,7 +233,7 @@ public final class CubeCodec {
                 List<PendingTick<Fluid>> parsed = new ArrayList<>(list.size());
                 for (Tag raw : list) {
                     CompoundTag entry = (CompoundTag) raw;
-                    ResourceLocation id = ResourceLocation.tryParse(entry.getString("id"));
+                    Identifier id = Identifier.tryParse(entry.getString("id"));
                     if (id == null) continue;
                     var fluid = BuiltInRegistries.FLUID.getOptional(id);
                     if (fluid.isEmpty() || fluid.get() == Fluids.EMPTY) continue;

@@ -154,4 +154,6 @@ tasks.named('jar', Jar) {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
+    // Keep 26.2 API migrations visible in CI; Gradle's default note hides which deprecated symbols remain.
+    options.compilerArgs += ['-Xlint:deprecation', '-Xlint:removal']
 }

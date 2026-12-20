@@ -38,7 +38,7 @@ public final class EarthPlatformFabricClient implements ClientModInitializer {
         // mod's config screen from this registry, so Mods > Earth Platform > Config opens the same screen as on NeoForge.
         ConfigScreenFactoryRegistry.INSTANCE.register(EarthPlatformMod.MOD_ID, (modId, parent) -> io.earthplatform.minecraft.cubic.play.client.EarthCreditsScreen.settings(new ConfigurationScreen(modId, parent)));
         KeyMappingHelper.registerKeyMapping(EarthFlight.KEY);
-        KeyBindingHelper.registerKeyBinding(io.earthplatform.minecraft.cubic.play.client.EarthPostcardScreen.KEY);
+        KeyMappingHelper.registerKeyMapping(io.earthplatform.minecraft.cubic.play.client.EarthPostcardScreen.KEY);
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> Flawless.offer());
 
         ClientTickEvents.START_CLIENT_TICK.register(client -> CubicClient.tickStart());

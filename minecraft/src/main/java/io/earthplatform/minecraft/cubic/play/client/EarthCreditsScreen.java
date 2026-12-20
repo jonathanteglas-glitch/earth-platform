@@ -9,14 +9,14 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractorExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.OptionsList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -31,7 +31,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EarthCreditsScreen extends Screen {
     private static final Logger LOG = LoggerFactory.getLogger("EarthPlatform/Credits");
-    private static final ResourceLocation FILE = ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, EarthCredits.PATH);
+    private static final Identifier FILE = Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, EarthCredits.PATH);
     private static final int TOP = 32, BOTTOM_GAP = 36, SIDE = 20, MAX_WIDTH = 360, LINE = 10, SCROLL_STEP = LINE * 3;
     private static final int GOLD = 0xFFFFD866, WHITE = 0xFFFFFFFF, GRAY = 0xFFB4B4B4, DIM = 0xFF8A8A8A;
 
@@ -171,9 +171,9 @@ public final class EarthCreditsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, 12, WHITE);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, title, width / 2, 12, WHITE);
 
         int textWidth = Math.min(MAX_WIDTH, width - SIDE * 2);
         int left = (width - textWidth) / 2, top = TOP, bottom = TOP + viewHeight();
@@ -181,7 +181,7 @@ public final class EarthCreditsScreen extends Screen {
         int y = top + 4 - (int) scroll;
         for (Line line : lines) {
             y += line.gapBefore();
-            if (y + LINE >= top && y <= bottom) graphics.drawString(font, line.text(), left + line.indent(), y, line.color(), false);
+            if (y + LINE >= top && y <= bottom) graphics.text(font, line.text(), left + line.indent(), y, line.color(), false);
             y += LINE;
         }
         graphics.disableScissor();

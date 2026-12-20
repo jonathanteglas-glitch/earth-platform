@@ -6,7 +6,7 @@ import io.earthplatform.minecraft.cubic.CubicLevel;
 import io.earthplatform.minecraft.cubic.Timings;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -246,7 +246,7 @@ public final class CubicClient {
         return new float[] {start, end};
     }
 
-    public static void waiting(GuiGraphics graphics) {
+    public static void waiting(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientCubeWorld world = ClientCubeWorld.current();
         if (world == null || minecraft.player == null) return;
@@ -256,6 +256,6 @@ public final class CubicClient {
         if (!waitingForCubes(world, player)) return;
         var gui = graphics;
         Component text = Component.literal("Loading terrain at Y " + player.getBlockY() + "...");
-        gui.drawCenteredString(minecraft.font, text, gui.guiWidth() / 2, gui.guiHeight() / 2 - 20, 0xFFFFFF);
+        gui.centeredText(minecraft.font, text, gui.guiWidth() / 2, gui.guiHeight() / 2 - 20, 0xFFFFFF);
     }
 }

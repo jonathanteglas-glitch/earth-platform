@@ -19,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
@@ -157,6 +158,7 @@ final class TreeLevel implements WorldGenLevel {
     @Override public long getSeed() { return 0; }
     @Override public RandomSource getRandom() { return random; }
     @Override public RegistryAccess registryAccess() { return RegistryAccess.EMPTY; }
+    @Override public EnvironmentAttributeReader environmentAttributes() { return EnvironmentAttributeReader.EMPTY; }
     @Override public FeatureFlagSet enabledFeatures() { return FeatureFlags.VANILLA_SET; }
     @Nullable @Override public LevelData getLevelData() { return null; }
     @Override public DifficultyInstance getCurrentDifficultyAt(BlockPos pos) { return new DifficultyInstance(Difficulty.NORMAL, 0L, 0L, 0f); }

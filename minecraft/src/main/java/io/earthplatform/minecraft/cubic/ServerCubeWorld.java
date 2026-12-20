@@ -781,7 +781,7 @@ public final class ServerCubeWorld extends CubeWorld {
     }
 
     /** Keeps a chunk {@link #chunkLoaded} asked for loading; lapses five seconds after it was last asked for. */
-    private static final TicketType LANDING = TicketType.create("earthplatform_landing", 100L, TicketType.FLAG_LOADING);
+    private static final TicketType LANDING = new TicketType(100L, TicketType.FLAG_LOADING);
 
     /**
      * Server thread. Whether the chunk holding a block column is loaded; until it is, asks the workers for it and those
@@ -1865,7 +1865,7 @@ public final class ServerCubeWorld extends CubeWorld {
             Cube cube = cubes.get(it.nextLong());
             if (cube == null) { it.remove(); continue; }
             ChunkPos chunk = new ChunkPos(cube.x, cube.z);
-            if (!cubes.containsKey(CubeKey.pack(cube.x, cube.y + 1, cube.z)) || !server.isNaturalSpawningAllowed(chunk)) continue;
+            if (!cubes.containsKey(CubeKey.pack(cube.x, cube.y + 1, cube.z)) || !server.getGameRules().get(GameRules.SPAWN_MOBS)) continue;
             it.remove();
             int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
             NaturalSpawner.spawnMobsForChunkGeneration(server, server.getBiome(new BlockPos(x, skyTop(x, z) + 1, z)), chunk, server.getRandom());
@@ -1884,9 +1884,9 @@ public final class ServerCubeWorld extends CubeWorld {
         for (long key : unplacedEntities.keySet().toLongArray()) {
             Cube cube = cubes.get(key);
             if (cube == null) { unplacedEntities.remove(key); continue; }
-            if (!server.isNaturalSpawningAllowed(new ChunkPos(cube.x, cube.z))) continue;
+            if (!server.getGameRules().get(GameRules.SPAWN_MOBS)) continue;
             for (CompoundTag tag : unplacedEntities.remove(key)) {
-                Entity entity = EntityType.loadEntityRecursive(tag, server, e -> e);
+                Entity entity = EntityType.loadEntityRecursive(tag, server, net.minecraft.world.entity.EntitySpawnReason.LOAD, e -> e);
                 if (entity != null) server.addFreshEntityWithPassengers(entity);
             }
             // Keep UNTOUCHED intact (markUnsaved, not markModified) while persisting empty entities on save/unload.
@@ -1910,7 +1910,7 @@ public final class ServerCubeWorld extends CubeWorld {
                         (state, pos) -> state.tick(server, pos, server.getRandom())),
                 tick -> PendingTickDispatcher.runIfLiveFluidTick(
                         tick, cubes::get, cubes::containsKey,
-                        (fluid, pos) -> fluid.tick(server, pos)),
+                        (fluid, pos) -> fluid.tick(server, pos, server.getBlockState(pos))),
                 key -> PendingTickDispatcher.markCubeUnsaved(key, cubes::get));
     }
 

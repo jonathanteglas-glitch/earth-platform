@@ -9,16 +9,17 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -150,35 +151,37 @@ final class FarFaces {
                 java.util.Arrays.fill(baked, usable(still) ? face(still, -2) : plain(state));
                 return baked;
             }
-            BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+            BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
             RandomSource random = RandomSource.create();
-            TextureAtlasSprite particle = null;
+            List<BlockStateModelPart> parts = new java.util.ArrayList<>();
+            random.setSeed(42L);
+            model.collectParts(random, parts);
+            TextureAtlasSprite particle = model.particleMaterial().sprite();
             for (Direction direction : Direction.values()) {
-                random.setSeed(42L);
-                List<BakedQuad> quads = ClientPlatform.INSTANCE.quads(model, state, direction, random, null, null);
+                List<BakedQuad> quads = new java.util.ArrayList<>();
+                for (BlockStateModelPart part : parts) quads.addAll(part.getQuads(direction));
                 BakedQuad primary = firstUsable(quads, null);
                 BakedQuad overlay = primary != null ? overlayQuad(quads, null, primary) : null;
                 if (primary == null) {
-                    random.setSeed(42L);
-                    quads = ClientPlatform.INSTANCE.quads(model, state, null, random, null, null);
+                    quads.clear();
+                    for (BlockStateModelPart part : parts) quads.addAll(part.getQuads(null));
                     primary = firstUsable(quads, direction);
                     if (primary != null) overlay = overlayQuad(quads, direction, primary);
                 }
                 if (primary != null) {
                     // For two-pass faces (such as grass_block_side + grass_block_side_overlay), keep the untinted base
                     // sprite as primary and the tinted cutout sprite as overlay so shader compositing tints only the overlay.
-                    if (overlay != null && primary.isTinted() && !overlay.isTinted()) {
+                    if (overlay != null && isTinted(primary) && !isTinted(overlay)) {
                         BakedQuad swap = primary;
                         primary = overlay;
                         overlay = swap;
                     }
                     baked[direction.get3DDataValue()] = face(
-                            primary.getSprite(), primary.isTinted() ? primary.getTintIndex() : -1,
-                            overlay == null ? null : overlay.getSprite(),
-                            overlay != null && overlay.isTinted() ? overlay.getTintIndex() : -1);
+                            sprite(primary), tintIndex(primary),
+                            overlay == null ? null : sprite(overlay),
+                            overlay == null ? -1 : tintIndex(overlay));
                     continue;
                 }
-                if (particle == null) particle = ClientPlatform.INSTANCE.particleIcon(model);
                 baked[direction.get3DDataValue()] = usable(particle) ? face(particle, -1) : plain(state);
             }
         } catch (RuntimeException broken) {
@@ -189,10 +192,16 @@ final class FarFaces {
         return baked;
     }
 
+    private static TextureAtlasSprite sprite(BakedQuad quad) { return quad.materialInfo().sprite(); }
+
+    private static boolean isTinted(BakedQuad quad) { return quad.materialInfo().isTinted(); }
+
+    private static int tintIndex(BakedQuad quad) { return quad.materialInfo().tintIndex(); }
+
     /** The first quad facing {@code direction} (any, if null) whose sprite far terrain can show. */
     @Nullable private static BakedQuad firstUsable(List<BakedQuad> quads, @Nullable Direction direction) {
         for (BakedQuad quad : quads)
-            if ((direction == null || quad.getDirection() == direction) && usable(quad.getSprite())) return quad;
+            if ((direction == null || quad.direction() == direction) && usable(sprite(quad))) return quad;
         return null;
     }
 
@@ -202,13 +211,13 @@ final class FarFaces {
      */
     @Nullable private static BakedQuad overlayQuad(List<BakedQuad> quads, @Nullable Direction direction, BakedQuad primary) {
         BakedQuad fallback = null;
-        TextureAtlasSprite baseSprite = primary.getSprite();
+        TextureAtlasSprite baseSprite = sprite(primary);
         for (BakedQuad quad : quads) {
             if (quad == primary) continue;
-            if (direction != null && quad.getDirection() != direction) continue;
-            TextureAtlasSprite sprite = quad.getSprite();
+            if (direction != null && quad.direction() != direction) continue;
+            TextureAtlasSprite sprite = sprite(quad);
             if (!usable(sprite) || sprite.equals(baseSprite)) continue;
-            if (quad.isTinted() != primary.isTinted()) return quad;
+            if (isTinted(quad) != isTinted(primary)) return quad;
             if (fallback == null) fallback = quad;
         }
         return fallback;
@@ -220,7 +229,7 @@ final class FarFaces {
     }
 
     static boolean usable(Identifier atlas, Identifier name) {
-        return InventoryMenu.BLOCK_ATLAS.equals(atlas) && !MissingTextureAtlasSprite.getLocation().equals(name);
+        return TextureAtlas.LOCATION_BLOCKS.equals(atlas) && !MissingTextureAtlasSprite.getLocation().equals(name);
     }
 
     /** A face with no texture: the block's map colour on the white sprite. */
@@ -273,7 +282,7 @@ final class FarFaces {
     }
 
     static TextureAtlasSprite sprite(Identifier name) {
-        return Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS).getSprite(name);
+        return Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(name);
     }
 
     /** Mean ARGB of a sprite's first frame: colour over its mostly opaque pixels, alpha over all of them. */

@@ -16,7 +16,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -118,7 +118,7 @@ final class EarthRace {
     static ItemStack reward() {
         String[] parts = EarthConfig.RACE_REWARD.get().trim().split("\\s+");
         if (parts.length == 0 || parts[0].isEmpty()) return ItemStack.EMPTY;
-        ResourceLocation id = ResourceLocation.tryParse(parts[0]);
+        Identifier id = Identifier.tryParse(parts[0]);
         if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
             EarthPlatformMod.LOGGER.warn("raceReward names no item: {}", parts[0]);
             return ItemStack.EMPTY;

@@ -19,7 +19,7 @@ abstract class CubicFarPlaneMixin {
     private float earthplatform$farTerrainDepth(float far) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || ClientCubeWorld.current() == null) return far;
-        double camY = mc.gameRenderer != null ? mc.gameRenderer.getMainCamera().getPosition().y : 0.0;
+        double camY = mc.gameRenderer != null ? mc.gameRenderer.mainCamera().position().y : 0.0;
         return Math.max(far, FarRenderer.viewDepthFar(camY));
     }
 }

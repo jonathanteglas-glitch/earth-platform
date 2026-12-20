@@ -1,6 +1,6 @@
 package io.earthplatform.minecraft.fabric;
 
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.cubic.client.CubicClient;
 import io.earthplatform.minecraft.cubic.client.Flawless;
@@ -15,12 +15,13 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 
 /**
@@ -36,7 +37,7 @@ public final class EarthPlatformFabricClient implements ClientModInitializer {
         // Forge Config API Port's Mod Menu integration (optional: it is only used when Mod Menu is installed) lists a
         // mod's config screen from this registry, so Mods > Earth Platform > Config opens the same screen as on NeoForge.
         ConfigScreenFactoryRegistry.INSTANCE.register(EarthPlatformMod.MOD_ID, (modId, parent) -> io.earthplatform.minecraft.cubic.play.client.EarthCreditsScreen.settings(new ConfigurationScreen(modId, parent)));
-        KeyBindingHelper.registerKeyBinding(EarthFlight.KEY);
+        KeyMappingHelper.registerKeyMapping(EarthFlight.KEY);
         KeyBindingHelper.registerKeyBinding(io.earthplatform.minecraft.cubic.play.client.EarthPostcardScreen.KEY);
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> Flawless.offer());
 
@@ -56,7 +57,7 @@ public final class EarthPlatformFabricClient implements ClientModInitializer {
             CubicCompat.logout();
         });
 
-        HudRenderCallback.EVENT.register((graphics, delta) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth_hud"), (graphics, delta) -> {
             CubicClient.waiting(graphics);
             EarthPlayClient.hud(graphics);
         });

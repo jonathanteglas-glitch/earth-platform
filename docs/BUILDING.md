@@ -42,6 +42,19 @@ Headless checks, with `EARTH_BUG_COURIER_JAR` set: `runServer` boots a dedicated
 
 Install the jar into a NeoForge 21.1.256 or newer instance for Minecraft 1.21.1 and create a new Earth world. Use a fresh world after any change to terrain generation, because a world keeps the data choices it was made with. Downloaded Earth data lands in `earthplatform/cache` inside the game folder.
 
+## Fabric 26.2 port (branch: `fabric-26.2`)
+
+This branch is a Fabric-only port targeting Minecraft 26.2. It overrides the shared upstream Minecraft version in `fabric/gradle.properties`; the original NeoForge build settings in `minecraft/gradle.properties` are intentionally left unchanged. Use JDK 25 and Gradle 9.8.2 or newer. The Fabric build currently uses Fabric Loader 0.19.4, Fabric API 0.161.2+26.2, Forge Config API Port 26.2.1, Iris 1.11.4 for 26.2 and Sodium 0.9.4 for 26.2.
+
+From the repository root:
+
+```sh
+cd fabric
+gradle --no-daemon build
+```
+
+The Iris and Sodium compile-only artifacts resolve from Modrinth Maven. Forge Config API Port resolves from Curse Maven and remains a required runtime mod; it is not nested inside the Earth Platform jar. This is a work-in-progress port: a successful build does not replace client/server smoke testing, world-generation checks, and shader testing.
+
 ## Fabric
 
 `fabric/` builds `fabric/build/libs/earthplatform-fabric-<version>.jar` with Fabric Loom. It compiles `minecraft/src/main` and `geography/` as they are, with the Fabric glue in `fabric/src/main/java`, and takes its version from `minecraft/gradle.properties`. It needs Gradle 9.5 or newer (CI uses 9.8.2) and the Fabric builds of Iris and Sodium, checked by SHA-256 like the NeoForge ones:

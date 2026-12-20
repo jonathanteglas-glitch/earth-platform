@@ -21,7 +21,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +28,6 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.Difficulty;
@@ -64,6 +62,7 @@ import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.core.HolderSet;
 import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.attribute.EnvironmentAttributeMap;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -103,7 +102,7 @@ final class ModOres {
     static final DimensionType DEFAULT_DIMENSION_TYPE = new DimensionType(
             false, true, false, false, 1.0,
             VANILLA_MIN, VANILLA_HEIGHT, VANILLA_HEIGHT,
-            BuiltInRegistries.BLOCK.getTag(BlockTags.INFINIBURN_OVERWORLD).orElse(HolderSet.empty()), 0.0f,
+            HolderSet.empty(), 0.0f,
             new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
             DimensionType.Skybox.OVERWORLD, CardinalLighting.Type.DEFAULT,
             EnvironmentAttributeMap.EMPTY, HolderSet.empty(), java.util.Optional.empty());

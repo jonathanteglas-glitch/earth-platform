@@ -64,11 +64,11 @@ public final class AxiomCubes {
 
     // Height -------------------------------------------------------------------------------------
 
-    public static int minBuildHeight(LevelHeightAccessor of) { return cubic(of) != null ? CubeWorld.MIN_Y : of.getMinBuildHeight(); }
-    public static int maxBuildHeight(LevelHeightAccessor of) { return cubic(of) != null ? CubeWorld.MAX_Y + 1 : of.getMaxBuildHeight(); }
+    public static int minBuildHeight(LevelHeightAccessor of) { return cubic(of) != null ? CubeWorld.MIN_Y : of.getMinY(); }
+    public static int maxBuildHeight(LevelHeightAccessor of) { return cubic(of) != null ? CubeWorld.MAX_Y + 1 : of.getMaxY(); }
     public static int height(LevelHeightAccessor of) { return cubic(of) != null ? CubeWorld.MAX_Y + 1 - CubeWorld.MIN_Y : of.getHeight(); }
-    public static int minSection(LevelHeightAccessor of) { return cubic(of) != null ? MIN_SECTION : of.getMinSection(); }
-    public static int maxSection(LevelHeightAccessor of) { return cubic(of) != null ? MAX_SECTION : of.getMaxSection(); }
+    public static int minSection(LevelHeightAccessor of) { return cubic(of) != null ? MIN_SECTION : of.getMinSectionY(); }
+    public static int maxSection(LevelHeightAccessor of) { return cubic(of) != null ? MAX_SECTION : of.getMaxSectionY(); }
     public static int sectionsCount(LevelHeightAccessor of) { return cubic(of) != null ? MAX_SECTION - MIN_SECTION : of.getSectionsCount(); }
     public static int sectionIndex(LevelHeightAccessor of, int y) { return cubic(of) != null ? (y >> 4) - MIN_SECTION : of.getSectionIndex(y); }
     public static int sectionIndexFromSectionY(LevelHeightAccessor of, int sectionY) {
@@ -89,7 +89,7 @@ public final class AxiomCubes {
     public static LevelChunkSection getSection(ChunkAccess chunk, int index) {
         CubeWorld cubes = cubic(chunk);
         if (cubes == null) return chunk.getSection(index);
-        int x = chunk.getPos().x, y = index + MIN_SECTION, z = chunk.getPos().z;
+        int x = chunk.getPos().x(), y = index + MIN_SECTION, z = chunk.getPos().z();
         Cube cube = cubes.cube(CubeKey.pack(x, y, z));
         if (cube != null) {
             OWNERS.put(cube.section, new Owner(cubes, cube));

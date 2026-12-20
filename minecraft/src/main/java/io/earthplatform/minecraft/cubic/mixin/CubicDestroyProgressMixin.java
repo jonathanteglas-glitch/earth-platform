@@ -2,7 +2,6 @@ package io.earthplatform.minecraft.cubic.mixin;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.SortedSet;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -21,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * real positions there for LevelExtractor's later block-destroy extraction pass.
  */
 @Mixin(ClientLevel.class)
-abstract class CubicDestroyProgressMixin {
+abstract class CubicDestroyProgressMixin implements CubicDestroyProgressAccess {
     @Shadow @Final private Long2ObjectMap<SortedSet<BlockDestructionProgress>> destructionProgress;
 
     @Unique
@@ -38,8 +37,9 @@ abstract class CubicDestroyProgressMixin {
         if (!destructionProgress.containsKey(key)) earthplatform$crackPositions.remove(key);
     }
 
+    @Override
     @Unique
-    BlockPos earthplatform$realPosition(long key) {
+    public BlockPos earthplatform$realPosition(long key) {
         return earthplatform$crackPositions.get(key);
     }
 }

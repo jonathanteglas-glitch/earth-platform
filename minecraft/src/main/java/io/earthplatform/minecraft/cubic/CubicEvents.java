@@ -15,7 +15,7 @@ import javax.annotation.Nullable;
 import java.util.concurrent.CompletableFuture;
 import io.earthplatform.minecraft.cubic.gen.SurfaceGenerator;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -582,7 +582,7 @@ public final class CubicEvents {
     }
 
     /** Finds the nearest vanilla structure of a kind in the cubic world, off the server thread, as /locate does elsewhere. */
-    private static int locate(CommandSourceStack source, net.minecraft.resources.ResourceLocation structure) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int locate(CommandSourceStack source, net.minecraft.resources.Identifier structure) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         if (!(CubicLevel.of(player.level()) instanceof ServerCubeWorld cubes)) { source.sendFailure(Component.literal("Not in the cubic world.")); return 0; }
         var from = player.blockPosition();
@@ -737,7 +737,7 @@ public final class CubicEvents {
     }
 
     /** Test helper: stand next to the nearest loaded block of a kind, facing it. */
-    private static int approach(CommandSourceStack source, net.minecraft.resources.ResourceLocation id) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int approach(CommandSourceStack source, net.minecraft.resources.Identifier id) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id);
         if (!(CubicLevel.of(player.level()) instanceof ServerCubeWorld cubes)) { source.sendFailure(Component.literal("Not in the cubic world.")); return 0; }

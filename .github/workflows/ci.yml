@@ -32,7 +32,8 @@ jobs:
           "$RUNNER_TEMP/worldgate/bin/python" scripts/worldgate/test_worldgate.py -v
 
   build:
-    if: github.event.pull_request.head.ref != 'fabric-26.2' && github.ref != 'refs/heads/fabric-26.2'
+    # This job builds the legacy NeoForge 1.21.1 target; it is not applicable to the Fabric 26.2 port branches.
+    if: ${{ !startsWith(github.event.pull_request.head.ref || '', 'fabric-26.2') && !startsWith(github.ref, 'refs/heads/fabric-26.2') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

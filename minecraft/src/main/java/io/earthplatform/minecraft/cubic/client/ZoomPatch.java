@@ -1,10 +1,8 @@
 package io.earthplatform.minecraft.cubic.client;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.cubic.CubeKey;
 import io.earthplatform.minecraft.cubic.Cubic;
@@ -39,14 +37,13 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.texture.GlTextureView;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -466,7 +463,7 @@ final class ZoomPatch {
             return;
         }
 
-        Registry<Biome> biomes = world == null ? null : world.client().registryAccess().registryOrThrow(Registries.BIOME);
+        Registry<Biome> biomes = world == null ? null : world.client().registryAccess().lookupOrThrow(Registries.BIOME);
         if (biomes == null) return;
         decodeAsync(column, payload.revision(), payload.status(), gen, receivedAt,
                 () -> ZoomWire.decodeBody(payload.cx(), payload.cz(), assembled, biomes));
@@ -517,8 +514,8 @@ final class ZoomPatch {
      * Replay cameras cleanly).
      */
     void tick(boolean zooming, Camera camera, double fovFactor, double curvature, double nearReach) {
-        Vec3 eye = camera.getPosition();
-        Vector3f lv = camera.getLookVector();
+        Vec3 eye = camera.position();
+        Vector3f lv = camera.rotation().transform(new Vector3f(0.0F, 0.0F, -1.0F));
         tick(zooming, eye, new Vec3(lv.x, lv.y, lv.z), (float) fovFactor, (float) curvature, nearReach);
     }
 
@@ -840,7 +837,7 @@ final class ZoomPatch {
         retryTarget.remove(result.column);
         tileReceivedAt.put(result.column, result.receivedAt);
         if (world == null) return;
-        boolean constant = world.client().effects().constantAmbientLight();
+        boolean constant = false;
         Object2IntMap<BlockState> shaderIds = shaderPackActive ? ShaderBlocks.ids() : null;
         long gen = result.generation;
         for (int i = 0; i < height; i++) {
@@ -1163,7 +1160,7 @@ final class ZoomPatch {
      * and puts GL back as it was. Kept for legacy callers.
      */
     void draw(Matrix4f modelView, FarPlainDepth depth, Vec3 camera, float curvature, float atmosphere) {
-        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         drawVanilla(modelView, depth.projection(), depth.gameProjection(), depth.inverse(),
                 camera, curvature, atmosphere, partialTick, true, true);
     }
@@ -1177,7 +1174,7 @@ final class ZoomPatch {
     void drawOpaqueAndCutout(PoseStack pose, Matrix4f projection, Camera camera, float partialTick, boolean packInUse) {
         syncShaderPack(packInUse);
         if (frameTiles.isEmpty()) return;
-        Vec3 camPos = camera.getPosition();
+        Vec3 camPos = camera.position();
         Matrix4f modelView = pose.last().pose();
         if (packInUse) {
             drawPackLayer(Layers.LAYER_SOLID, frameTiles, modelView, projection, camPos, false);
@@ -1187,7 +1184,7 @@ final class ZoomPatch {
         }
         float curvature = world != null ? world.far().curvature() : currentCurvature;
         float atmosphere = computeAtmosphere(camPos);
-        Matrix4f gameProj = RenderSystem.getProjectionMatrix();
+        Matrix4f gameProj = new Matrix4f(projection);
         boolean useBehindBlocks = FarBlockDepth.texture() != 0 && !projection.equals(gameProj, 1e-4f);
         Matrix4f farInverse = useBehindBlocks ? FarPlainDepth.invert(projection, scratchInverse) : null;
         drawVanilla(modelView, projection, useBehindBlocks ? gameProj : null, farInverse,
@@ -1203,7 +1200,7 @@ final class ZoomPatch {
     void drawTranslucent(PoseStack pose, Matrix4f projection, Camera camera, float partialTick, boolean packInUse) {
         syncShaderPack(packInUse);
         if (frameTiles.isEmpty()) return;
-        Vec3 camPos = camera.getPosition();
+        Vec3 camPos = camera.position();
         Matrix4f modelView = pose.last().pose();
         if (packInUse) {
             List<ZoomTileStore.Tile<CubeMeshes>> backToFront = farthestFirst(frameTiles, camPos, 0.0F);
@@ -1213,7 +1210,7 @@ final class ZoomPatch {
         }
         float curvature = world != null ? world.far().curvature() : currentCurvature;
         float atmosphere = computeAtmosphere(camPos);
-        Matrix4f gameProj = RenderSystem.getProjectionMatrix();
+        Matrix4f gameProj = new Matrix4f(projection);
         boolean useBehindBlocks = FarBlockDepth.texture() != 0 && !projection.equals(gameProj, 1e-4f);
         Matrix4f farInverse = useBehindBlocks ? FarPlainDepth.invert(projection, scratchInverse) : null;
         drawVanilla(modelView, projection, useBehindBlocks ? gameProj : null, farInverse,
@@ -1240,49 +1237,12 @@ final class ZoomPatch {
     /** Draws one terrain layer through Minecraft/Iris's own {@link RenderType} shader (for shader packs). */
     private static void drawPackLayer(int layer, List<ZoomTileStore.Tile<CubeMeshes>> tiles,
                                       Matrix4f modelView, Matrix4f projection, Vec3 camera, boolean backToFront) {
-        if (!hasLayer(tiles, layer)) return;
-        RenderType type = CubeMesher.LAYERS.get(layer);
-        type.setupRenderState();
-        try {
-            ShaderInstance activeShader = RenderSystem.getShader();
-            if (activeShader == null) return;
-            activeShader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
-            activeShader.apply();
-            Uniform offset = activeShader.CHUNK_OFFSET;
-            try {
-                for (ZoomTileStore.Tile<CubeMeshes> tile : tiles) {
-                    if (tile.live == null) continue;
-                    List<CubeMeshes> meshes = tile.live.meshes;
-                    if (!backToFront || meshes.size() <= 1) {
-                        for (CubeMeshes cube : meshes) drawPackCube(tile, cube, layer, offset, camera);
-                    } else {
-                        List<CubeMeshes> ordered = new ArrayList<>(meshes);
-                        ordered.sort((a, b) -> {
-                            int cmp = Double.compare(Math.abs(b.cubeY * 16.0 + 8.0 - camera.y), Math.abs(a.cubeY * 16.0 + 8.0 - camera.y));
-                            return cmp != 0 ? cmp : Integer.compare(a.cubeY, b.cubeY);
-                        });
-                        for (CubeMeshes cube : ordered) drawPackCube(tile, cube, layer, offset, camera);
-                    }
-                }
-            } finally {
-                if (offset != null) offset.set(0.0F, 0.0F, 0.0F);
-                activeShader.clear();
-            }
-        } finally {
-            CubeBuffer.unbind();
-            type.clearRenderState();
-        }
+        // Shader-pack zoom patches are disabled until migrated to the 26.2 RenderPipeline/RenderPass API.
     }
 
     private static void drawPackCube(ZoomTileStore.Tile<CubeMeshes> tile, @Nullable CubeMeshes cube,
-                                     int layer, @Nullable Uniform offset, Vec3 camera) {
-        if (cube == null || cube.layers[layer] == null) return;
-        if (offset != null) {
-            float[] at = ZoomMask.origin(tile.cx, cube.cubeY, tile.cz, camera.x, camera.y, camera.z, 0.0);
-            offset.set(at[0], at[1], at[2]);
-            offset.upload();
-        }
-        cube.layers[layer].draw();
+                                     int layer, Vec3 camera) {
+        // Shader-pack zoom patches are disabled until migrated to the 26.2 RenderPipeline/RenderPass API.
     }
 
     /** Lazy GL 3.3 nearest non-mipmapped sampler object so distant Layers.LAYER_CUTOUT vegetation/torches never mip out. */
@@ -1301,12 +1261,13 @@ final class ZoomPatch {
                              @Nullable Matrix4f gameProjection, @Nullable Matrix4f farInverse,
                              Vec3 camera, float curvature, float atmosphere, float partialTick,
                              boolean drawOpaque, boolean drawTranslucent) {
+        if (!FarGpu.supported()) return;
         List<ZoomTileStore.Tile<CubeMeshes>> tiles = frameTiles;
         int program = shader.program();
         if (tiles.isEmpty() || program == 0) return;
         if (!drawOpaque && drawTranslucent && !hasLayer(tiles, Layers.LAYER_TRANSLUCENT) && !hasLayer(tiles, Layers.LAYER_TRIPWIRE)) return;
 
-        int heldProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM), active = GlStateManager._getActiveTexture();
+        int heldProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM), active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         int heldVao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING), depthFunc = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
         boolean depthTest = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST), cull = GL11C.glIsEnabled(GL11C.GL_CULL_FACE), blend = GL11C.glIsEnabled(GL11C.GL_BLEND);
         boolean mask = GL11C.glGetBoolean(GL11C.GL_DEPTH_WRITEMASK);
@@ -1320,15 +1281,15 @@ final class ZoomPatch {
         boolean turnedOnLight = false;
         try {
             // Ensure the lightmap layer is active (e.g. drawTranslucent runs after RenderType.translucent().clearRenderState(),
-            // which calls turnOffLightLayer() and sets RenderSystem.getShaderTexture(2) to 0).
-            int lightTex = RenderSystem.getShaderTexture(2);
+            // which calls turnOffLightLayer() and sets ((GlTextureView) Minecraft.getInstance().gameRenderer.lightmap()).glId() to 0).
+            int lightTex = ((GlTextureView) Minecraft.getInstance().gameRenderer.lightmap()).glId();
             if (lightTex == 0) {
                 GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + LIGHT_UNIT);
                 Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
                 turnedOnLight = true;
-                lightTex = RenderSystem.getShaderTexture(2);
+                lightTex = ((GlTextureView) Minecraft.getInstance().gameRenderer.lightmap()).glId();
             }
-            int atlas = Minecraft.getInstance().getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).getId();
+            int atlas = ((GlTextureView) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView()).glId();
             boolean useBehindBlocks = gameProjection != null && farInverse != null && FarBlockDepth.texture() != 0;
             int[] bind = {atlas, useBehindBlocks ? FarBlockDepth.texture() : 0, lightTex};
             for (int i = 0; i < 3; i++) {
@@ -1350,10 +1311,10 @@ final class ZoomPatch {
             GL20C.glUniform1i(shader.location("earth_Atlas"), ATLAS_UNIT);
             GL20C.glUniform1i(shader.location("earth_Blocks"), BLOCKS_UNIT);
             GL20C.glUniform1i(shader.location("earth_Lightmap"), LIGHT_UNIT);
-            GL20C.glUniform1i(shader.location("earth_FogShape"), RenderSystem.getShaderFogShape().getIndex());
-            GL20C.glUniform1f(shader.location("earth_FogStart"), RenderSystem.getShaderFogStart());
-            GL20C.glUniform1f(shader.location("earth_FogEnd"), RenderSystem.getShaderFogEnd());
-            float[] fog = RenderSystem.getShaderFogColor(), colour = RenderSystem.getShaderColor();
+            GL20C.glUniform1i(shader.location("earth_FogShape"), 0);
+            GL20C.glUniform1f(shader.location("earth_FogStart"), FarRenderer.fogStart());
+            GL20C.glUniform1f(shader.location("earth_FogEnd"), FarRenderer.fogEnd());
+            float[] fog = {0.62F, 0.75F, 0.92F, 1.0F}, colour = {1.0F, 1.0F, 1.0F, 1.0F};
             GL20C.glUniform4f(shader.location("earth_FogColor"), fog[0], fog[1], fog[2], fog[3]);
             GL20C.glUniform4f(shader.location("earth_ColorModulator"), colour[0], colour[1], colour[2], colour[3]);
             GL20C.glUniform1f(shader.location("earth_Edge"), FarRenderer.edge());
@@ -1424,7 +1385,7 @@ final class ZoomPatch {
                 }
             }
         } finally {
-            CubeBuffer.unbind();
+            // The 26.2 render-pass path owns its buffer binding.
             if (turnedOnLight) {
                 GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + LIGHT_UNIT);
                 GlStateManager._bindTexture(textures[2]);

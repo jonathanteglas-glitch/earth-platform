@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.texture.GlTextureView;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -230,10 +231,16 @@ final class FarGpu {
      * A Fabric window's 3.2 core context has them and does not set {@code OpenGL33}.
      */
     static boolean supported() {
-        GLCapabilities caps = GL.getCapabilities();
-        boolean multiDraw = (INDEXED ? caps.glMultiDrawElementsBaseVertex : caps.glMultiDrawArrays) != 0;
-        return supported(caps.glGenVertexArrays != 0, caps.glTexBuffer != 0, caps.glUniform1ui != 0, multiDraw,
-                caps.OpenGL33 || caps.GL_ARB_shader_bit_encoding);
+        // This far renderer still uses an OpenGL implementation. Minecraft 26.2 can use Vulkan,
+        // where an LWJGL GL capability table is not available; disable this optional renderer instead of crashing.
+        try {
+            GLCapabilities caps = GL.getCapabilities();
+            boolean multiDraw = (INDEXED ? caps.glMultiDrawElementsBaseVertex : caps.glMultiDrawArrays) != 0;
+            return supported(caps.glGenVertexArrays != 0, caps.glTexBuffer != 0, caps.glUniform1ui != 0, multiDraw,
+                    caps.OpenGL33 || caps.GL_ARB_shader_bit_encoding);
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     /** The feature check behind {@link #supported()}. */
@@ -452,9 +459,10 @@ final class FarGpu {
         previousProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
         use(program);
 
-        int atlas = Minecraft.getInstance().getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).getId();
-        int lightmap = RenderSystem.getShaderTexture(2);
-        previousActive = GlStateManager._getActiveTexture();
+        int atlas = ((GlTextureView) Minecraft.getInstance().getTextureManager()
+                .getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView()).glId();
+        int lightmap = ((GlTextureView) Minecraft.getInstance().gameRenderer.lightmap()).glId();
+        previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         texArrayBound = useTexArray && !program.terrain && !program.dh && program.uTextures >= 0;
         if (texArrayBound) {
             bindArray(ATLAS_UNIT, textureArray.texture(), packMode);
@@ -483,17 +491,17 @@ final class FarGpu {
         GL30C.glBindVertexArray(vao);
         // Bound again every draw, as the near cubes' are, so nothing outside can leave another there.
         if (INDEXED) GL15C.glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, indices);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.enableCull();
+        GL11C.glEnable(GL11C.GL_DEPTH_TEST);
+        GL11C.glDepthMask(true);
+        GL11C.glEnable(GL11C.GL_CULL_FACE);
         // A two-phase pre-pass's second pass keeps the first's clock: fades dither by it, and the shading pass must
         // meet every face at the depth the pre-pass left.
         if (phase == PREPASS && !secondPass) frozenNow = now();
         secondPass = false;
         if (phase == SHADE) {
             shadeDepthFunc = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
-            RenderSystem.depthMask(false);
-            RenderSystem.depthFunc(GL11C.GL_EQUAL);
+            GL11C.glDepthMask(false);
+            GL11C.glDepthFunc(GL11C.GL_EQUAL);
         }
         for (Arena arena : arenas) arena.clearDraws();
         ranges = 0;
@@ -542,7 +550,7 @@ final class FarGpu {
      * {@link FarNearSkip#GROW}, which the near-reach skip counts on.
      */
     static float grow(Matrix4f projection) {
-        int height = Math.max(1, Minecraft.getInstance().getMainRenderTarget().height);
+        int height = Math.max(1, Minecraft.getInstance().gameRenderer.mainRenderTarget().height);
         double focal = Math.abs(projection.m11());
         if (!(focal > 0.0)) return (float) FarNearSkip.GROW;
         return (float) Math.min(FarNearSkip.GROW, GROW_PIXELS * 2.0 / (focal * height));
@@ -604,14 +612,14 @@ final class FarGpu {
         if (program.uGrow >= 0) GL20C.glUniform1f(program.uGrow, grow(projection));
         if (EarthView.ENABLED && program.uCurvature >= 0) GL20C.glUniform1f(program.uCurvature, curvature);
         if (FarAtmosphere.ENABLED && program.uAtmosphere >= 0) GL20C.glUniform1f(program.uAtmosphere, atmosphere);
-        if (program.uFogShape >= 0) GL20C.glUniform1i(program.uFogShape, RenderSystem.getShaderFogShape().getIndex());
-        if (program.uFogStart >= 0) GL20C.glUniform1f(program.uFogStart, RenderSystem.getShaderFogStart());
-        if (program.uFogEnd >= 0) GL20C.glUniform1f(program.uFogEnd, RenderSystem.getShaderFogEnd());
-        float[] fog = RenderSystem.getShaderFogColor(), colour = RenderSystem.getShaderColor();
+        if (program.uFogShape >= 0) GL20C.glUniform1i(program.uFogShape, 0);
+        if (program.uFogStart >= 0) GL20C.glUniform1f(program.uFogStart, FarRenderer.fogStart());
+        if (program.uFogEnd >= 0) GL20C.glUniform1f(program.uFogEnd, FarRenderer.fogEnd());
+        float[] fog = {0.62F, 0.75F, 0.92F, 1.0F}, colour = {1.0F, 1.0F, 1.0F, 1.0F};
         if (program.uFogColor >= 0) GL20C.glUniform4f(program.uFogColor, fog[0], fog[1], fog[2], fog[3]);
         if (!packMode && (program.uSun >= 0 || program.uHaze >= 0)) {
             net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
-            float angle = level == null ? 0.0F : level.getSunAngle(net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+            float angle = level == null ? 0.0F : level.getSunAngle(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
             // Active directional light (sun by day, moon by night) in xyz (y >= 0), and signed sun elevation cos(angle) in w.
             float sx = -(float) Math.sin(angle), sy = (float) Math.cos(angle);
             float lx = sy < 0.0F ? -sx : sx, ly = Math.abs(sy), lz = 0.30F;
@@ -764,8 +772,8 @@ final class FarGpu {
         GlStateManager._glUseProgram(previousProgram);
         current = null;
         if (phase == SHADE) {
-            RenderSystem.depthFunc(shadeDepthFunc);
-            RenderSystem.depthMask(true);
+            GL11C.glDepthFunc(shadeDepthFunc);
+            GL11C.glDepthMask(true);
         }
     }
 
@@ -1084,7 +1092,7 @@ final class FarGpu {
             ranges += cull.seenRanges(i);
         }
         // Two pixels' worth of distance for the pack's jitter, with the faces' own reach past their columns.
-        int height = Math.max(1, Minecraft.getInstance().getMainRenderTarget().height);
+        int height = Math.max(1, Minecraft.getInstance().gameRenderer.mainRenderTarget().height);
         double focal = Math.abs(projection.m11());
         float share = grow(projection) * 1.5F + (focal > 0.0 ? (float) (4.0 / (focal * height)) : 0.0F);
         cull.test(scratchMat.set(projection).mul(modelView).translate(shiftX, shiftY, shiftZ), share,
@@ -1187,7 +1195,7 @@ final class FarGpu {
     private int whiteTexture() {
         if (whiteTexture != 0) return whiteTexture;
         whiteTexture = GL11C.glGenTextures();
-        int active = GlStateManager._getActiveTexture();
+        int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         int bound = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
         GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, whiteTexture);
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -1207,7 +1215,7 @@ final class FarGpu {
     private int emptyMaskTexture() {
         if (emptyMaskTexture != 0) return emptyMaskTexture;
         emptyMaskTexture = GL11C.glGenTextures();
-        int active = GlStateManager._getActiveTexture();
+        int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         int bound = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
         GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, emptyMaskTexture);
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -1825,7 +1833,7 @@ final class FarGpu {
         }
 
         private void attach() {
-            int active = GlStateManager._getActiveTexture();
+            int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + QUAD_UNIT);
             GL11C.glBindTexture(GL31C.GL_TEXTURE_BUFFER, texture);
             GL31C.glTexBuffer(GL31C.GL_TEXTURE_BUFFER, format, buffer);

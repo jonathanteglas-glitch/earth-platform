@@ -263,7 +263,7 @@ final class FarPlainDepth {
      * precision at arbitrary altitudes (20 km, 100 km, 1,000+ km) without far-clipping the terrain.
      */
     boolean begin(Matrix4f projection, float blocksReach, double sceneMinW, float sceneMaxFar) {
-        if (failed) return false;
+        if (failed || !FarGpu.supported()) return false;
         RenderSystem.assertOnRenderThread();
         float near = near(projection, blocksReach, sceneMinW);
         float farPlane = Math.max(FarRenderer.depthFar(), sceneMaxFar);
@@ -273,7 +273,7 @@ final class FarPlainDepth {
         drawnFrom = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
         if (drawnFrom == 0) return false;
         Minecraft mc = Minecraft.getInstance();
-        var main = mc == null ? null : mc.getMainRenderTarget();
+        var main = mc == null ? null : mc.gameRenderer.mainRenderTarget();
         int colour, targetWidth, targetHeight;
         boolean fastMain = main != null && drawnFrom == main.frameBufferId && drawnFrom == cachedMainFbo
                 && main.getColorTextureId() == cachedMainColour && cachedMainColour > 0
@@ -336,7 +336,7 @@ final class FarPlainDepth {
                 unitsSet = false;
             }
             if (resized) {
-                int active = GlStateManager._getActiveTexture();
+                int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
                 GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
                 int bound = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
                 try {
@@ -369,7 +369,7 @@ final class FarPlainDepth {
             // Pre-seed the 32-bit float depth texture from FarBlockDepth in one fullscreen pass so plain-mode
             // far terrain keeps 100% hardware Early-Z / Apple HSR with zero per-fragment block depth discards.
             int prevProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
-            int prevActive = GlStateManager._getActiveTexture();
+            int prevActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
             int prevVao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
             int prevDepthFunc = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
             boolean prevDepthTest = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST);
@@ -435,7 +435,7 @@ final class FarPlainDepth {
 
     /** Merges far terrain's depth into the game's, where it is nearer, and draws on in the game's target again. */
     void end() {
-        int program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM), active = GlStateManager._getActiveTexture();
+        int program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM), active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         int heldVao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING), depthFunc = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
         boolean depthTest = GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST), cull = GL11C.glIsEnabled(GL11C.GL_CULL_FACE);
         boolean mask = GL11C.glGetBoolean(GL11C.GL_DEPTH_WRITEMASK);

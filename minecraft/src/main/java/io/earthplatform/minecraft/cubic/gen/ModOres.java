@@ -102,7 +102,8 @@ final class ModOres {
     static final DimensionType DEFAULT_DIMENSION_TYPE = new DimensionType(
             false, true, false, false, 1.0,
             VANILLA_MIN, VANILLA_HEIGHT, VANILLA_HEIGHT,
-            HolderSet.empty(), 0.0f,
+            HolderSet.direct(java.util.stream.StreamSupport.stream(
+                    BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.INFINIBURN_OVERWORLD).spliterator(), false).toList()), 0.0f,
             new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
             DimensionType.Skybox.OVERWORLD, CardinalLighting.Type.DEFAULT,
             EnvironmentAttributeMap.EMPTY, HolderSet.empty(), java.util.Optional.empty());

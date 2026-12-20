@@ -1,10 +1,12 @@
 package io.earthplatform.minecraft.cubic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -28,13 +30,20 @@ public final class CubicSpawns {
     }
 
     public static void placements(Rules rules) {
-        rules.or(EntityType.BAT, CubicSpawns::bat);
-        surfaceWater(rules, EntityType.COD);
-        surfaceWater(rules, EntityType.SALMON);
-        surfaceWater(rules, EntityType.PUFFERFISH);
-        surfaceWater(rules, EntityType.TROPICAL_FISH);
-        surfaceWater(rules, EntityType.SQUID);
-        surfaceWater(rules, EntityType.DOLPHIN);
+        rules.or(entityType("bat"), CubicSpawns::bat);
+        surfaceWater(rules, entityType("cod"));
+        surfaceWater(rules, entityType("salmon"));
+        surfaceWater(rules, entityType("pufferfish"));
+        surfaceWater(rules, entityType("tropical_fish"));
+        surfaceWater(rules, entityType("squid"));
+        surfaceWater(rules, entityType("dolphin"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Entity> EntityType<T> entityType(String path) {
+        Identifier id = Identifier.tryParse("minecraft:" + path);
+        if (id == null) throw new IllegalArgumentException("Invalid entity type: " + path);
+        return (EntityType<T>) BuiltInRegistries.ENTITY_TYPE.get(id).orElseThrow().value();
     }
 
     private static <T extends WaterAnimal> void surfaceWater(Rules rules, EntityType<T> type) {

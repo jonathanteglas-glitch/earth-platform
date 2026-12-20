@@ -125,7 +125,7 @@ final class EarthRace {
         }
         int count = 1;
         try { if (parts.length > 1) count = Math.max(1, Integer.parseInt(parts[1])); } catch (NumberFormatException ignored) {}
-        return new ItemStack(BuiltInRegistries.ITEM.get(id), count);
+        return new ItemStack(BuiltInRegistries.ITEM.get(id).orElseThrow().value(), count);
     }
 
     private static void daily(MinecraftServer server) {

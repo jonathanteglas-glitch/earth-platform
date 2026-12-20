@@ -38,7 +38,7 @@ final class BugClientFacts {
         Minecraft minecraft = Minecraft.getInstance();
         if (player == null || minecraft.level == null) return "not in a world";
         return minecraft.level.getBiome(player.blockPosition()).unwrapKey()
-                .map(key -> key.location().toString()).orElse("unknown");
+                .map(key -> key.identifier().toString()).orElse("unknown");
     }
 
     /** A short line. Bug Courier also attaches the redacted end of the log and cuts it to fit the link. */

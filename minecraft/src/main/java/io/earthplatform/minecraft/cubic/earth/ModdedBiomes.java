@@ -10,7 +10,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.biome.Biome;
@@ -43,7 +43,7 @@ public final class ModdedBiomes {
     @Nullable private final BlockState[] redwoodGiant, sequoiaGiant, firGiant;
     private final int biomeMatches, blockMatches;
 
-    private ModdedBiomes(Registry<Biome> biomes, Function<ResourceLocation, Optional<Block>> blocks, boolean enabled) {
+    private ModdedBiomes(Registry<Biome> biomes, Function<Identifier, Optional<Block>> blocks, boolean enabled) {
         Holder<Biome> oldTaiga = biomes.getHolderOrThrow(Biomes.OLD_GROWTH_SPRUCE_TAIGA);
         Holder<Biome> taiga = biomes.getHolderOrThrow(Biomes.TAIGA);
         Holder<Biome> snowyTaiga = biomes.getHolderOrThrow(Biomes.SNOWY_TAIGA);
@@ -190,7 +190,7 @@ public final class ModdedBiomes {
     }
 
     /** Resolves optional modded biomes and blocks with a custom block lookup, for tests. */
-    static ModdedBiomes resolve(Registry<Biome> biomes, Function<ResourceLocation, Optional<Block>> blocks, boolean enabled) {
+    static ModdedBiomes resolve(Registry<Biome> biomes, Function<Identifier, Optional<Block>> blocks, boolean enabled) {
         return new ModdedBiomes(biomes, blocks, enabled);
     }
 
@@ -223,7 +223,7 @@ public final class ModdedBiomes {
                                            Temperature temperature, int[] matches, String... ids) {
         if (!enabled) return fallback;
         for (String id : ids) {
-            Optional<Holder.Reference<Biome>> found = biomes.getHolder(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id)));
+            Optional<Holder.Reference<Biome>> found = biomes.getHolder(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
             if (found.isEmpty()) continue;
             float baseTemp = found.get().value().getBaseTemperature();
             if (temperature == Temperature.SNOWY && baseTemp >= 0.15f) continue;
@@ -234,11 +234,11 @@ public final class ModdedBiomes {
         return fallback;
     }
 
-    private static BlockState pickBlock(Function<ResourceLocation, Optional<Block>> blocks, boolean enabled,
+    private static BlockState pickBlock(Function<Identifier, Optional<Block>> blocks, boolean enabled,
                                         BlockState fallback, int[] matches, String... ids) {
         if (!enabled) return fallback;
         for (String id : ids) {
-            Optional<Block> found = blocks.apply(ResourceLocation.parse(id));
+            Optional<Block> found = blocks.apply(Identifier.parse(id));
             if (found.isEmpty()) continue;
             Block block = found.get();
             if (block == Blocks.AIR) continue;
@@ -283,14 +283,14 @@ public final class ModdedBiomes {
     /** Whether a block is vanilla sand or a modded sand (such as white, black or orange sand). */
     public static boolean isSand(BlockState state) {
         if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(BlockTags.SAND)) return true;
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return id != null && !id.getNamespace().equals("minecraft") && id.getPath().endsWith("_sand");
     }
 
     /** Whether a block is vanilla or modded sandstone (country rock that stands in cliff faces). */
     public static boolean isSandstone(BlockState state) {
         if (state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE)) return true;
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return id != null && !id.getNamespace().equals("minecraft") && id.getPath().endsWith("sandstone");
     }
 

@@ -7,8 +7,8 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Lightmap;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
@@ -41,20 +41,20 @@ abstract class LevelRendererStagesMixin {
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=blockentities"))
-    private void earthplatform$afterEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, LightTexture light,
+    private void earthplatform$afterEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, Lightmap light,
                                              Matrix4f modelView, Matrix4f projection, CallbackInfo info) {
         CubicClient.render(CubicClient.Stage.AFTER_ENTITIES, camera, earthplatform$frustum(), modelView, projection, new PoseStack(), delta.getGameTimeDeltaPartialTick(false));
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=destroyProgress"))
-    private void earthplatform$afterBlockEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, LightTexture light,
+    private void earthplatform$afterBlockEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, Lightmap light,
                                                   Matrix4f modelView, Matrix4f projection, CallbackInfo info) {
         CubicClient.render(CubicClient.Stage.AFTER_BLOCK_ENTITIES, camera, earthplatform$frustum(), modelView, projection, new PoseStack(), delta.getGameTimeDeltaPartialTick(false));
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V"))
-    private void earthplatform$afterParticles(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, LightTexture light,
+    private void earthplatform$afterParticles(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, Lightmap light,
                                               Matrix4f modelView, Matrix4f projection, CallbackInfo info) {
         CubicClient.render(CubicClient.Stage.AFTER_PARTICLES, camera, earthplatform$frustum(), modelView, projection, new PoseStack(), delta.getGameTimeDeltaPartialTick(false));
     }

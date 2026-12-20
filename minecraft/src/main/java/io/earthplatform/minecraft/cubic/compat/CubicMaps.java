@@ -109,7 +109,7 @@ public final class CubicMaps {
 
     public static BlockState state(ClientCubeWorld world, ChunkAccess chunk, BlockPos local) {
         ChunkPos pos = chunk.getPos();
-        return world.getBlockState(new BlockPos((pos.x << 4) + (local.getX() & 15), local.getY(), (pos.z << 4) + (local.getZ() & 15)));
+        return world.getBlockState(new BlockPos((pos.x() << 4) + (local.getX() & 15), local.getY(), (pos.z() << 4) + (local.getZ() & 15)));
     }
 
     /**

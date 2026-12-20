@@ -15,7 +15,7 @@ version = mod_version
 group = mod_group_id
 base { archivesName = mod_id + '-fabric' }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 sourceSets.main {
     java.srcDirs = ['src/main/java', '../minecraft/src/main/java', '../geography/src/main/java']
@@ -28,7 +28,10 @@ repositories {
         url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/'
         content { includeGroup 'fuzs.forgeconfigapiport' }
     }
-    maven { url = 'https://maven.parchmentmc.org/' ; content { includeGroup 'org.parchmentmc.data' } }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
 }
 
 loom {
@@ -48,67 +51,13 @@ loom {
             server()
             runDir 'run-server'
         }
-        serverCourier {
-            server()
-            runDir 'run-server-courier'
-        }
     }
 }
-
-// Exact, separately downloaded Iris and Sodium (Fabric builds), compile-only like on NeoForge.
-def fabricIrisJar = providers.gradleProperty('installedFabricIrisJar').orElse(providers.environmentVariable('EARTH_INSTALLED_FABRIC_IRIS_JAR'))
-def fabricSodiumJar = providers.gradleProperty('installedFabricSodiumJar').orElse(providers.environmentVariable('EARTH_INSTALLED_FABRIC_SODIUM_JAR'))
-
-// The build reads them by SHA-256 only, as the NeoForge build does with its own copies (docs/BUILDING.md).
-def fabricInputs = [
-        (fabricIrisJar): '0ceb694040b4628bf3fa02286cfe5f0db833195669ab07f8caa4001359763eff',
-        (fabricSodiumJar): '3d43c14985a4deb19c654aad3393b454cf57e1ebcbba86c4ae6a98dfc60eca2d',
-]
-def verifyFabricInputs = tasks.register('verifyFabricInputs') {
-    def files = fabricInputs.collectEntries { path, sum -> [(path.getOrNull()): sum] }
-    inputs.property('sums', files.collectEntries { path, sum -> [(String.valueOf(path)): sum] })
-    doLast {
-        files.each { path, expected ->
-            if (path == null) throw new GradleException('Set EARTH_INSTALLED_FABRIC_IRIS_JAR and EARTH_INSTALLED_FABRIC_SODIUM_JAR (see docs/BUILDING.md).')
-            def actual = java.security.MessageDigest.getInstance('SHA-256').digest(file(path).bytes).encodeHex().toString()
-            if (actual != expected) throw new GradleException("${path} has SHA-256 ${actual}, expected ${expected}")
-        }
-    }
-}
-// Bug Courier's Fabric jar. Compile-only, checked by SHA-256, never bundled (see docs/BUILDING.md).
-def bugCourierJar = providers.gradleProperty('bugCourierJar')
-        .orElse(providers.environmentVariable('EARTH_BUG_COURIER_FABRIC_JAR'))
-def verifyBugCourier = tasks.register('verifyBugCourier') {
-    def path = bugCourierJar.orNull
-    def expected = 'd082b37978957872c2ef681660c6ce069f4964a31d8e8d444c5f548c484e85ab'
-    inputs.property('jar', path == null ? '' : path)
-    doLast {
-        if (path == null) throw new GradleException('Set EARTH_BUG_COURIER_FABRIC_JAR to bugcourier-fabric-1.21.1-0.1.0.jar (see docs/BUILDING.md).')
-        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(file(path).bytes).encodeHex().toString()
-        if (actual != expected) throw new GradleException("${path} has SHA-256 ${actual}, expected ${expected}")
-    }
-}
-tasks.named('compileJava') { dependsOn verifyFabricInputs, verifyBugCourier }
-
-// The courier server run loads Bug Courier the way a player does: a jar in mods/.
-def stageBugCourier = tasks.register('stageBugCourier') {
-    dependsOn verifyBugCourier
-    def jar = bugCourierJar
-    def destDir = file('run-server-courier/mods')
-    inputs.property('jar', jar.orElse(''))
-    outputs.file(destDir.toPath().resolve('bugcourier-fabric-1.21.1-0.1.0.jar').toFile())
-    doLast {
-        destDir.mkdirs()
-        java.nio.file.Files.copy(file(jar.get()).toPath(), destDir.toPath().resolve('bugcourier-fabric-1.21.1-0.1.0.jar'), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-    }
-}
-tasks.matching { it.name == 'runServerCourier' }.configureEach { dependsOn stageBugCourier }
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered {
         officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_mappings_version}@zip")
     }
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
@@ -119,11 +68,9 @@ dependencies {
     // NeoForge's classpath carries these annotations; vanilla Fabric does not.
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
-    // Same optional Bug Courier jar as the NeoForge build: compile against it, never bundle it.
-    compileOnly files(bugCourierJar.map { file(it) })
-
-    modCompileOnly files(fabricIrisJar.map { file(it) })
-    modCompileOnly files(fabricSodiumJar.map { file(it) })
+    // Compile-only integration points for the current 26.2 Fabric rendering stack.
+    modCompileOnly "maven.modrinth:YL57xq9U:gxZWWnKH" // Iris 1.11.4+26.2-fabric
+    modCompileOnly "maven.modrinth:AANobbMI:xJZxADzI" // Sodium 0.9.2 for 26.2
 }
 
 processResources {
@@ -191,5 +138,5 @@ tasks.named('jar', Jar) {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 21
+    options.release = 25
 }

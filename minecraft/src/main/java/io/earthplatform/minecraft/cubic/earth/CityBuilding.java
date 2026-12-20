@@ -11,62 +11,62 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class CityBuilding {
     private record Palette(Block wall, Block trim, Block frame, Block glazing, Block roof, Block floor) {}
     private static final Palette[] HOMES = {
-        new Palette(BRICKS, SMOOTH_SANDSTONE, DARK_OAK_PLANKS, LIGHT_GRAY_STAINED_GLASS, DEEPSLATE_TILES, OAK_PLANKS),
-        new Palette(WHITE_TERRACOTTA, STRIPPED_SPRUCE_WOOD, SPRUCE_PLANKS, GRAY_STAINED_GLASS, DARK_OAK_PLANKS, BIRCH_PLANKS),
-        new Palette(CALCITE, POLISHED_ANDESITE, WHITE_CONCRETE, LIGHT_BLUE_STAINED_GLASS, TUFF_BRICKS, OAK_PLANKS),
-        new Palette(STRIPPED_OAK_WOOD, DARK_OAK_WOOD, BIRCH_PLANKS, GRAY_STAINED_GLASS, DEEPSLATE_BRICKS, SPRUCE_PLANKS),
-        new Palette(STONE_BRICKS, POLISHED_TUFF, SMOOTH_QUARTZ, LIGHT_GRAY_STAINED_GLASS, WAXED_WEATHERED_CUT_COPPER, DARK_OAK_PLANKS)
+        new Palette(BRICKS, SMOOTH_SANDSTONE, DARK_OAK_PLANKS, STAINED_GLASS.lightGray(), DEEPSLATE_TILES, OAK_PLANKS),
+        new Palette(DYED_TERRACOTTA.white(), STRIPPED_SPRUCE_WOOD, SPRUCE_PLANKS, STAINED_GLASS.gray(), DARK_OAK_PLANKS, BIRCH_PLANKS),
+        new Palette(CALCITE, POLISHED_ANDESITE, CONCRETE.white(), STAINED_GLASS.lightBlue(), TUFF_BRICKS, OAK_PLANKS),
+        new Palette(STRIPPED_OAK_WOOD, DARK_OAK_WOOD, BIRCH_PLANKS, STAINED_GLASS.gray(), DEEPSLATE_BRICKS, SPRUCE_PLANKS),
+        new Palette(STONE_BRICKS, POLISHED_TUFF, SMOOTH_QUARTZ, STAINED_GLASS.lightGray(), WAXED_WEATHERED_CUT_COPPER, DARK_OAK_PLANKS)
     };
     private static final Palette[] WARM = {
-        new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, STRIPPED_ACACIA_WOOD, BROWN_STAINED_GLASS, ORANGE_TERRACOTTA, BIRCH_PLANKS),
-        new Palette(WHITE_CONCRETE, SMOOTH_QUARTZ, POLISHED_ANDESITE, CYAN_STAINED_GLASS, RED_TERRACOTTA, SMOOTH_STONE),
-        new Palette(TERRACOTTA, SANDSTONE, DARK_OAK_PLANKS, LIGHT_GRAY_STAINED_GLASS, MUD_BRICKS, OAK_PLANKS),
-        new Palette(WHITE_TERRACOTTA, SMOOTH_SANDSTONE, STRIPPED_BIRCH_WOOD, LIGHT_BLUE_STAINED_GLASS, BRICKS, SMOOTH_STONE)
+        new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, STRIPPED_ACACIA_WOOD, STAINED_GLASS.brown(), DYED_TERRACOTTA.orange(), BIRCH_PLANKS),
+        new Palette(CONCRETE.white(), SMOOTH_QUARTZ, POLISHED_ANDESITE, STAINED_GLASS.cyan(), DYED_TERRACOTTA.red(), SMOOTH_STONE),
+        new Palette(TERRACOTTA, SANDSTONE, DARK_OAK_PLANKS, STAINED_GLASS.lightGray(), MUD_BRICKS, OAK_PLANKS),
+        new Palette(DYED_TERRACOTTA.white(), SMOOTH_SANDSTONE, STRIPPED_BIRCH_WOOD, STAINED_GLASS.lightBlue(), BRICKS, SMOOTH_STONE)
     };
     private static final Palette[] BLOCKS = {
-        new Palette(BRICKS, POLISHED_GRANITE, SMOOTH_SANDSTONE, GRAY_STAINED_GLASS, TUFF_BRICKS, OAK_PLANKS),
-        new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, CALCITE, LIGHT_GRAY_STAINED_GLASS, DEEPSLATE_TILES, BIRCH_PLANKS),
-        new Palette(LIGHT_GRAY_TERRACOTTA, POLISHED_ANDESITE, DIORITE, CYAN_STAINED_GLASS, STONE_BRICKS, SMOOTH_STONE),
-        new Palette(WHITE_TERRACOTTA, POLISHED_DIORITE, WHITE_CONCRETE, GRAY_STAINED_GLASS, WAXED_OXIDIZED_CUT_COPPER, BIRCH_PLANKS),
-        new Palette(PACKED_MUD, MUD_BRICKS, SANDSTONE, BROWN_STAINED_GLASS, GRAY_TERRACOTTA, SPRUCE_PLANKS)
+        new Palette(BRICKS, POLISHED_GRANITE, SMOOTH_SANDSTONE, STAINED_GLASS.gray(), TUFF_BRICKS, OAK_PLANKS),
+        new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, CALCITE, STAINED_GLASS.lightGray(), DEEPSLATE_TILES, BIRCH_PLANKS),
+        new Palette(DYED_TERRACOTTA.lightGray(), POLISHED_ANDESITE, DIORITE, STAINED_GLASS.cyan(), STONE_BRICKS, SMOOTH_STONE),
+        new Palette(DYED_TERRACOTTA.white(), POLISHED_DIORITE, CONCRETE.white(), STAINED_GLASS.gray(), WAXED_OXIDIZED_CUT_COPPER, BIRCH_PLANKS),
+        new Palette(PACKED_MUD, MUD_BRICKS, SANDSTONE, STAINED_GLASS.brown(), DYED_TERRACOTTA.gray(), SPRUCE_PLANKS)
     };
     private static final Palette[] STONE_BLOCKS = {
-        new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, BONE_BLOCK, GRAY_STAINED_GLASS, DEEPSLATE_BRICKS, BIRCH_PLANKS),
-        new Palette(WHITE_TERRACOTTA, POLISHED_DIORITE, WHITE_CONCRETE, GRAY_STAINED_GLASS, POLISHED_TUFF, OAK_PLANKS),
-        new Palette(CALCITE, SMOOTH_QUARTZ, STRIPPED_BIRCH_WOOD, LIGHT_GRAY_STAINED_GLASS, DEEPSLATE_TILES, BIRCH_PLANKS),
-        new Palette(CUT_SANDSTONE, SMOOTH_SANDSTONE, LIGHT_GRAY_CONCRETE, GRAY_STAINED_GLASS, STONE_BRICKS, BIRCH_PLANKS),
-        new Palette(SMOOTH_SANDSTONE, BONE_BLOCK, POLISHED_DIORITE, GRAY_STAINED_GLASS, STONE_BRICKS, BIRCH_PLANKS),
-        new Palette(CALCITE, SMOOTH_SANDSTONE, POLISHED_ANDESITE, LIGHT_GRAY_STAINED_GLASS, STONE_BRICKS, BIRCH_PLANKS)
+        new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, BONE_BLOCK, STAINED_GLASS.gray(), DEEPSLATE_BRICKS, BIRCH_PLANKS),
+        new Palette(DYED_TERRACOTTA.white(), POLISHED_DIORITE, CONCRETE.white(), STAINED_GLASS.gray(), POLISHED_TUFF, OAK_PLANKS),
+        new Palette(CALCITE, SMOOTH_QUARTZ, STRIPPED_BIRCH_WOOD, STAINED_GLASS.lightGray(), DEEPSLATE_TILES, BIRCH_PLANKS),
+        new Palette(CUT_SANDSTONE, SMOOTH_SANDSTONE, CONCRETE.lightGray(), STAINED_GLASS.gray(), STONE_BRICKS, BIRCH_PLANKS),
+        new Palette(SMOOTH_SANDSTONE, BONE_BLOCK, POLISHED_DIORITE, STAINED_GLASS.gray(), STONE_BRICKS, BIRCH_PLANKS),
+        new Palette(CALCITE, SMOOTH_SANDSTONE, POLISHED_ANDESITE, STAINED_GLASS.lightGray(), STONE_BRICKS, BIRCH_PLANKS)
     };
     private static final Palette[] TOWERS = {
-        new Palette(CYAN_TERRACOTTA, POLISHED_DEEPSLATE, LIGHT_GRAY_CONCRETE, CYAN_STAINED_GLASS, SMOOTH_STONE, SMOOTH_STONE),
-        new Palette(WHITE_CONCRETE, SMOOTH_QUARTZ, POLISHED_DIORITE, LIGHT_BLUE_STAINED_GLASS, QUARTZ_BRICKS, SMOOTH_STONE),
-        new Palette(GRAY_CONCRETE, BLACK_CONCRETE, POLISHED_BLACKSTONE, GRAY_STAINED_GLASS, POLISHED_ANDESITE, GRAY_CONCRETE),
-        new Palette(CUT_SANDSTONE, SMOOTH_SANDSTONE, BONE_BLOCK, LIGHT_GRAY_STAINED_GLASS, POLISHED_TUFF, SMOOTH_STONE),
-        new Palette(LIGHT_GRAY_CONCRETE, WHITE_CONCRETE, IRON_BLOCK, BLUE_STAINED_GLASS, STONE_BRICKS, POLISHED_ANDESITE)
+        new Palette(DYED_TERRACOTTA.cyan(), POLISHED_DEEPSLATE, CONCRETE.lightGray(), STAINED_GLASS.cyan(), SMOOTH_STONE, SMOOTH_STONE),
+        new Palette(CONCRETE.white(), SMOOTH_QUARTZ, POLISHED_DIORITE, STAINED_GLASS.lightBlue(), QUARTZ_BRICKS, SMOOTH_STONE),
+        new Palette(CONCRETE.gray(), CONCRETE.black(), POLISHED_BLACKSTONE, STAINED_GLASS.gray(), POLISHED_ANDESITE, CONCRETE.gray()),
+        new Palette(CUT_SANDSTONE, SMOOTH_SANDSTONE, BONE_BLOCK, STAINED_GLASS.lightGray(), POLISHED_TUFF, SMOOTH_STONE),
+        new Palette(CONCRETE.lightGray(), CONCRETE.white(), IRON_BLOCK, STAINED_GLASS.blue(), STONE_BRICKS, POLISHED_ANDESITE)
     };
 
     private static final Palette LIMESTONE = new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, BONE_BLOCK,
-            GRAY_STAINED_GLASS, POLISHED_ANDESITE, SMOOTH_STONE);
-    private static final Palette STEEL = new Palette(LIGHT_GRAY_CONCRETE, SMOOTH_QUARTZ, IRON_BLOCK,
-            LIGHT_GRAY_STAINED_GLASS, POLISHED_ANDESITE, SMOOTH_STONE);
-    private static final Palette BLUE_GLASS = new Palette(CYAN_TERRACOTTA, LIGHT_GRAY_CONCRETE, POLISHED_ANDESITE,
-            CYAN_STAINED_GLASS, STONE_BRICKS, SMOOTH_STONE);
+            STAINED_GLASS.gray(), POLISHED_ANDESITE, SMOOTH_STONE);
+    private static final Palette STEEL = new Palette(CONCRETE.lightGray(), SMOOTH_QUARTZ, IRON_BLOCK,
+            STAINED_GLASS.lightGray(), POLISHED_ANDESITE, SMOOTH_STONE);
+    private static final Palette BLUE_GLASS = new Palette(DYED_TERRACOTTA.cyan(), CONCRETE.lightGray(), POLISHED_ANDESITE,
+            STAINED_GLASS.cyan(), STONE_BRICKS, SMOOTH_STONE);
 
     // Warm-coast forms in detailed worlds. Zero keeps the original styles.
     private static final int BALCONY = 1, GLASS = 2, MEDITERRANEAN = 3, MODERN = 4, COTTAGE = 5;
     // Rooftop kit: a stair and lift housing, or a small group of plant units.
     private static final int CORE = 1, PLANT = 2;
     // Stucco in the proportions seen along warm, sunny waterfronts: white, cream, peach.
-    private static final Block[] STUCCO = {WHITE_CONCRETE, SMOOTH_SANDSTONE, CALCITE, WHITE_TERRACOTTA,
-            SMOOTH_SANDSTONE, WHITE_CONCRETE, SMOOTH_QUARTZ, WHITE_TERRACOTTA};
+    private static final Block[] STUCCO = {CONCRETE.white(), SMOOTH_SANDSTONE, CALCITE, DYED_TERRACOTTA.white(),
+            SMOOTH_SANDSTONE, CONCRETE.white(), SMOOTH_QUARTZ, DYED_TERRACOTTA.white()};
     private static final Block[] MEMBRANES = {CALCITE, POLISHED_DIORITE, CALCITE, SMOOTH_QUARTZ};
-    private static final Block[] METAL_ROOFS = {SMOOTH_STONE, POLISHED_DIORITE, WHITE_CONCRETE};
+    private static final Block[] METAL_ROOFS = {SMOOTH_STONE, POLISHED_DIORITE, CONCRETE.white()};
     // Average texture colours, for matching a mapped colour to a facade material.
-    private static final Block[] CLADDING = {WHITE_CONCRETE, SMOOTH_QUARTZ, CALCITE, POLISHED_DIORITE, SMOOTH_SANDSTONE,
-            SANDSTONE, WHITE_TERRACOTTA, PINK_TERRACOTTA, TERRACOTTA, ORANGE_TERRACOTTA, RED_TERRACOTTA, BRICKS,
-            YELLOW_TERRACOTTA, BROWN_TERRACOTTA, LIGHT_GRAY_TERRACOTTA, LIGHT_GRAY_CONCRETE, CLAY, LIGHT_BLUE_TERRACOTTA,
-            CYAN_TERRACOTTA, GREEN_TERRACOTTA, LIME_TERRACOTTA, GRAY_CONCRETE, POLISHED_BLACKSTONE, MUD_BRICKS};
+    private static final Block[] CLADDING = {CONCRETE.white(), SMOOTH_QUARTZ, CALCITE, POLISHED_DIORITE, SMOOTH_SANDSTONE,
+            SANDSTONE, DYED_TERRACOTTA.white(), DYED_TERRACOTTA.pink(), TERRACOTTA, DYED_TERRACOTTA.orange(), DYED_TERRACOTTA.red(), BRICKS,
+            DYED_TERRACOTTA.yellow(), DYED_TERRACOTTA.brown(), DYED_TERRACOTTA.lightGray(), CONCRETE.lightGray(), CLAY, DYED_TERRACOTTA.lightBlue(),
+            DYED_TERRACOTTA.cyan(), DYED_TERRACOTTA.green(), DYED_TERRACOTTA.lime(), CONCRETE.gray(), POLISHED_BLACKSTONE, MUD_BRICKS};
     private static final int[] CLADDING_RGB = {0xcfd5d6, 0xece6df, 0xdfe0dc, 0xc1c1c3, 0xe0d6aa,
             0xd8cb9b, 0xd2b2a1, 0xa24e4f, 0x985e43, 0xa25426, 0x8f3d2e, 0x976253,
             0xba8523, 0x4d3324, 0x876b62, 0x7d7d73, 0xa0a6b3, 0x716d8a,
@@ -238,23 +238,23 @@ final class CityBuilding {
         Block skin = f == GLASS ? ((look >>> 26 & 1) == 0 ? SMOOTH_QUARTZ : POLISHED_DIORITE)
                 : tinted != null ? tinted : STUCCO[(int)(look >>> 24) & 7];
         Block trim = f == MEDITERRANEAN && !house ? (skin == SMOOTH_SANDSTONE ? CUT_SANDSTONE : SMOOTH_SANDSTONE)
-                : skin == SMOOTH_QUARTZ ? WHITE_CONCRETE : SMOOTH_QUARTZ;
+                : skin == SMOOTH_QUARTZ ? CONCRETE.white() : SMOOTH_QUARTZ;
         Block frame = f == GLASS ? skin : f == MODERN && !house ? POLISHED_DIORITE : trim;
         Block glazing;
         if (f == GLASS) {
-            glazing = metal ? LIGHT_GRAY_STAINED_GLASS
-                    : rgb >= 0 && glassy ? (luma(rgb) < 90 ? GRAY_STAINED_GLASS
-                        : (rgb >> 8 & 255) + 16 >= (rgb & 255) ? CYAN_STAINED_GLASS : LIGHT_BLUE_STAINED_GLASS)
-                    : (look >>> 28 & 1) == 0 ? CYAN_STAINED_GLASS : LIGHT_BLUE_STAINED_GLASS;
+            glazing = metal ? STAINED_GLASS.lightGray()
+                    : rgb >= 0 && glassy ? (luma(rgb) < 90 ? STAINED_GLASS.gray()
+                        : (rgb >> 8 & 255) + 16 >= (rgb & 255) ? STAINED_GLASS.cyan() : STAINED_GLASS.lightBlue())
+                    : (look >>> 28 & 1) == 0 ? STAINED_GLASS.cyan() : STAINED_GLASS.lightBlue();
         } else if (f == BALCONY) {
-            Block[] tints = {CYAN_STAINED_GLASS, LIGHT_BLUE_STAINED_GLASS, LIGHT_GRAY_STAINED_GLASS};
+            Block[] tints = {STAINED_GLASS.cyan(), STAINED_GLASS.lightBlue(), STAINED_GLASS.lightGray()};
             glazing = tints[(int) Math.floorMod(look >>> 28, 3)];
         } else if (f == MODERN && !house) {
-            glazing = (look >>> 28 & 1) == 0 ? LIGHT_BLUE_STAINED_GLASS : GRAY_STAINED_GLASS;
+            glazing = (look >>> 28 & 1) == 0 ? STAINED_GLASS.lightBlue() : STAINED_GLASS.gray();
         } else {
-            glazing = (look >>> 28 & 1) == 0 ? GRAY_STAINED_GLASS : LIGHT_GRAY_STAINED_GLASS;
+            glazing = (look >>> 28 & 1) == 0 ? STAINED_GLASS.gray() : STAINED_GLASS.lightGray();
         }
-        Block tile = (look >>> 32 & 3) == 0 ? TERRACOTTA : ORANGE_TERRACOTTA;
+        Block tile = (look >>> 32 & 3) == 0 ? TERRACOTTA : DYED_TERRACOTTA.orange();
         Block membrane = MEMBRANES[(int)(look >>> 34) & 3];
         Block cover = f == MEDITERRANEAN ? tile : f == COTTAGE ? METAL_ROOFS[(int) Math.floorMod(look >>> 34, 3)] : membrane;
         palette = new Palette(skin, trim, frame, glazing, cover, house ? BIRCH_PLANKS : SMOOTH_STONE);
@@ -382,13 +382,13 @@ final class CityBuilding {
 
     private static Block colour(String name, Block fallback) {
         return switch (name.toLowerCase(java.util.Locale.ROOT)) {
-            case "white", "#ffffff", "#fff" -> WHITE_CONCRETE;
+            case "white", "#ffffff", "#fff" -> CONCRETE.white();
             case "red", "brick", "#ff0000" -> BRICKS;
             case "beige", "cream", "#f5f5dc" -> SMOOTH_SANDSTONE;
-            case "brown" -> BROWN_TERRACOTTA;
+            case "brown" -> DYED_TERRACOTTA.brown();
             case "black", "#000000" -> POLISHED_BLACKSTONE;
-            case "grey", "gray", "#808080" -> LIGHT_GRAY_CONCRETE;
-            case "yellow" -> YELLOW_TERRACOTTA;
+            case "grey", "gray", "#808080" -> CONCRETE.lightGray();
+            case "yellow" -> DYED_TERRACOTTA.yellow();
             default -> fallback;
         };
     }
@@ -497,7 +497,7 @@ final class CityBuilding {
             // Raised service housings and glazed skylights on broad flat roofs.
             if (depth > 6 && Math.abs(s.u) < 3 && Math.abs(s.v) < 2) return POLISHED_ANDESITE;
             if (!tower && depth > 8 && Math.floorMod(s.u, 9) < 2 && Math.floorMod(s.v, 15) < 6)
-                return LIGHT_BLUE_STAINED_GLASS;
+                return STAINED_GLASS.lightBlue();
             return roofMaterial;
         }
         if (rise > 0 && y >= s.eave) {
@@ -513,9 +513,9 @@ final class CityBuilding {
             if (col < 2 && (style == 3 || voxel <= 2)) return style == 3 ? wall : palette.frame;
             if (Math.floorMod(y-ground, storey*4) < voxel) return palette.trim;
             if (!tower && (voxel > 2 || Math.floorMod(floor,storey) < 2)) return wall;
-            if (palette.glazing == CYAN_STAINED_GLASS || palette.glazing == BLUE_STAINED_GLASS)
-                return CYAN_TERRACOTTA;
-            return palette.glazing == GRAY_STAINED_GLASS ? GRAY_CONCRETE : LIGHT_GRAY_CONCRETE;
+            if (palette.glazing == STAINED_GLASS.cyan() || palette.glazing == STAINED_GLASS.blue())
+                return DYED_TERRACOTTA.cyan();
+            return palette.glazing == STAINED_GLASS.gray() ? CONCRETE.gray() : CONCRETE.lightGray();
         }
         int row = Math.floorMod(floor, storey), col = Math.floorMod(s.along, bay);
         boolean terraceWall = terraceWall(s, y);
@@ -552,7 +552,7 @@ final class CityBuilding {
             if (rise > 0) return s.roof == top && s.inset >= 4 && deck != roofMaterial ? deck : roofMaterial;
             if (s.edge) return palette.trim;
             if (s.kit == CORE) return wall;
-            if (s.kit == PLANT) return LIGHT_GRAY_CONCRETE;
+            if (s.kit == PLANT) return CONCRETE.lightGray();
             return roofMaterial;
         }
         if (rise > 0 && y >= s.eave) return y >= s.roof - 1 ? roofMaterial : wall;
@@ -604,7 +604,7 @@ final class CityBuilding {
                 if (lobby) yield col == 0 ? wall : palette.glazing;
                 if (col == 0) yield wall;
                 if (row == 0) yield palette.trim;
-                if (row == 1) yield solidRail ? palette.trim : LIGHT_GRAY_STAINED_GLASS;
+                if (row == 1) yield solidRail ? palette.trim : STAINED_GLASS.lightGray();
                 yield depth > 5 ? AIR : palette.glazing;
             }
             // Ribbon windows over stucco spandrels, with aluminium mullions.

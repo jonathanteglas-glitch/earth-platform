@@ -47,8 +47,8 @@ final class BugClientFacts {
         LocalPlayer player = minecraft.player;
         String[] hide = {};
         if (player != null) {
-            String name = player.getGameProfile().getName();
-            String id = player.getGameProfile().getId() == null ? "" : player.getGameProfile().getId().toString();
+            String name = player.getGameProfile().name();
+            String id = player.getGameProfile().id() == null ? "" : player.getGameProfile().id().toString();
             hide = new String[] {name, id, id.replace("-", "")};
         }
         return ReportText.oneLine(LogExcerpt.tail(minecraft.gameDirectory.toPath(), 8, 500, hide), 400);

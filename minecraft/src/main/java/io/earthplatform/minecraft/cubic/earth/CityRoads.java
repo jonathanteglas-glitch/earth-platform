@@ -70,7 +70,7 @@ final class CityRoads {
         marked = (rank >= 4 || rank == 3 && (speed >= 50 || info != null && info.lanes() >= 2))
                 && !road.dirt() && !access && !shared && laneWidth * scale >= 2.4;
         surface = road.dirt() ? rank < 2 ? DIRT_PATH : COARSE_DIRT
-                : rank == 1 ? STONE_BRICKS : rank == 2 ? ANDESITE : GRAY_CONCRETE;
+                : rank == 1 ? STONE_BRICKS : rank == 2 ? ANDESITE : CONCRETE.gray();
         dash = standard == Standard.US ? 3.048 : standard == Standard.UK ? speed > 64 ? 3 : 2
                 : standard == Standard.JAPAN ? fast ? 8 : 5 : fast ? 3 : 2;
         double gap = standard == Standard.US ? 9.144 : standard == Standard.UK ? speed > 64 ? 6 : 4
@@ -148,7 +148,7 @@ final class CityRoads {
         if (stripe(side - edge, halfStripe) || stripe(side + edge, halfStripe)) {
             // Signed relative to traffic, not the coordinate axis or the digitisation direction.
             // MUTCD yellow is the left edge of a one-way road; all other supported styles use white.
-            return standard == Standard.US && oneWay && side * direction > 0 ? YELLOW_TERRACOTTA : WHITE_CONCRETE;
+            return standard == Standard.US && oneWay && side * direction > 0 ? DYED_TERRACOTTA.yellow() : CONCRETE.white();
         }
         if (lanes < 2 || !oneWay && (lanes & 1) != 0
                 || standard == Standard.UK && !oneWay && travelRadius * 2 * scale < 5.5) return surface;
@@ -159,11 +159,11 @@ final class CityRoads {
         boolean centre = !oneWay && boundary * 2 == lanes;
         // MUTCD Figure 3B-2: double solid yellow on ordinary undivided 4+ lane roads.
         // At block resolution the pair is represented by one continuous yellow stripe.
-        if (centre && standard == Standard.US && lanes >= 4) return YELLOW_TERRACOTTA;
+        if (centre && standard == Standard.US && lanes >= 4) return DYED_TERRACOTTA.yellow();
         double cycle = centre ? period : lanePeriod;
         double paint = centre ? dash : laneDash;
         if (metre - Math.floor(metre / cycle) * cycle >= paint) return surface;
-        return centre && standard == Standard.US ? YELLOW_TERRACOTTA : WHITE_CONCRETE;
+        return centre && standard == Standard.US ? DYED_TERRACOTTA.yellow() : CONCRETE.white();
     }
 
     private static boolean stripe(double offset, double halfWidth) {

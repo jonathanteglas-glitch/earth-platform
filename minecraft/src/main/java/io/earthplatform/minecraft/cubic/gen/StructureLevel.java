@@ -13,6 +13,9 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +32,7 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -39,6 +43,8 @@ import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -134,14 +140,14 @@ final class StructureLevel implements WorldGenLevel {
     }
 
     StructureLevel(ServerLevel level, Terrain terrain, int shift, int minY, int height, int seaLevel, BlockPos anchor, int lowest, long seed, RandomSource random) {
-        this(level, level.registryAccess().registryOrThrow(Registries.BIOME), terrain, shift, minY, height, seaLevel, anchor, lowest, seed, random);
+        this(level, copyBiomeRegistry(level.registryAccess().lookupOrThrow(Registries.BIOME)), terrain, shift, minY, height, seaLevel, anchor, lowest, seed, random);
     }
 
     StructureLevel(@Nullable ServerLevel level, net.minecraft.core.Registry<Biome> biomeRegistry, Terrain terrain, int shift, int minY, int height, int seaLevel,
                    BlockPos anchor, int lowest, long seed, RandomSource random) {
         this.level = level;
         this.biomeRegistry = biomeRegistry;
-        this.placeholder = new net.minecraft.world.level.chunk.LevelChunkSection(biomeRegistry);
+        this.placeholder = new net.minecraft.world.level.chunk.LevelChunkSection(emptyStates(), defaultBiomes(biomeRegistry));
         this.anchorX = anchor.getX(); this.anchorY = anchor.getY(); this.anchorZ = anchor.getZ();
         this.lowest = Math.max(lowest, CubeWorld.MIN_Y);
         this.terrain = terrain;
@@ -441,6 +447,24 @@ final class StructureLevel implements WorldGenLevel {
         }
     }
 
+    private static Registry<Biome> copyBiomeRegistry(HolderLookup.RegistryLookup<Biome> lookup) {
+        net.minecraft.core.MappedRegistry<Biome> copy =
+                new net.minecraft.core.MappedRegistry<>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        lookup.listElements().forEach(holder ->
+                copy.register(holder.key(), holder.value(), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        return copy.freeze();
+    }
+
+    private static PalettedContainer<BlockState> emptyStates() {
+        return new PalettedContainer<>(Blocks.AIR.defaultBlockState(),
+                Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
+    }
+
+    private static PalettedContainer<Holder<Biome>> defaultBiomes(Registry<Biome> biomes) {
+        Holder<Biome> plains = biomes.get(Biomes.PLAINS).orElseThrow();
+        return new PalettedContainer<>(plains, Strategy.createForBiomes(biomes.asHolderIdMap()));
+    }
+
     private net.minecraft.world.level.chunk.LevelChunkSection[] placeholders(int count) {
         var sections = new net.minecraft.world.level.chunk.LevelChunkSection[count];
         java.util.Arrays.fill(sections, placeholder);
@@ -452,7 +476,7 @@ final class StructureLevel implements WorldGenLevel {
         private final int x0, y0, z0;
 
         Row(int x0, int y0, int z0) {
-            super(biomeRegistry);
+            super(emptyStates(), defaultBiomes(biomeRegistry));
             this.x0 = x0; this.y0 = y0; this.z0 = z0;
         }
 

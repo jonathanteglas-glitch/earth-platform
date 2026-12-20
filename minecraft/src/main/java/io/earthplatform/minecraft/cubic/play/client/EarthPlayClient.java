@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import io.earthplatform.minecraft.cubic.client.ClientCubeWorld;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -117,7 +117,7 @@ public final class EarthPlayClient {
     }
 
     /** A quiet note while Earth data downloads, and a clear one when it can't be reached. */
-    public static void hud(GuiGraphics graphics) {
+    public static void hud(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         EarthStatus.Payload now = status;
         if (now == null || now.phase() != EarthStatus.PLAYING || minecraft.options.hideGui || !EarthConfig.SHOW_DOWNLOADS.get()) return;
@@ -129,12 +129,12 @@ public final class EarthPlayClient {
             Component hint = Component.translatable("earthplatform.status.unreachable.hint");
             int width = Math.max(font.width(line), font.width(hint)) + 12, x = (gui.guiWidth() - width) / 2;
             gui.fill(x, 4, x + width, 30, 0xA0000000);
-            gui.drawCenteredString(font, line, gui.guiWidth() / 2, 8, 0xFFFFCC55);
-            gui.drawCenteredString(font, hint, gui.guiWidth() / 2, 19, 0xFFCCCCCC);
+            gui.centeredText(font, line, gui.guiWidth() / 2, 8, 0xFFFFCC55);
+            gui.centeredText(font, hint, gui.guiWidth() / 2, 19, 0xFFCCCCCC);
         } else if (now.downloading() > 0 || now.recent() > 0) {
             Component line = Component.translatable("earthplatform.status.downloading", ".".repeat((int) (Util.getMillis() / 400 % 4)));
             // Top left: toasts take the top right, and the debug screen hides this anyway.
-            if (!minecraft.getDebugOverlay().showDebugScreen()) gui.drawString(font, line, 6, 6, 0xFFBBBBBB);
+            if (!minecraft.getDebugOverlay().showDebugScreen()) gui.text(font, line, 6, 6, 0xFFBBBBBB);
         }
     }
 }

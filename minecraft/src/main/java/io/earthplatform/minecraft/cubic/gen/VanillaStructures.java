@@ -46,6 +46,7 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -75,6 +76,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -167,6 +169,7 @@ final class VanillaStructures {
     private final Map<Structure, int[]> seeding = new HashMap<>();
     /** Stable identifiers for structures, built from the registry lookup's keyed holders. */
     private final Map<Structure, Identifier> structureIds = new IdentityHashMap<>();
+    private final Map<Structure, Holder<Structure>> structureHolders = new IdentityHashMap<>();
     private final Generations<Optional<Start>> starts = new Generations<>(16384);
     /** Single-flight deduplication for cold start computations so concurrent workers never re-run the same start. */
     private final ConcurrentHashMap<Long, CompletableFuture<Optional<Start>>> computingStarts = new ConcurrentHashMap<>();
@@ -261,6 +264,7 @@ final class VanillaStructures {
         for (Holder.Reference<Structure> holder : registries.lookupOrThrow(Registries.STRUCTURE).listElements().toList()) {
             Structure structure = holder.value();
             structureIds.put(structure, holder.key().identifier());
+            structureHolders.put(structure, holder);
             int step = structure.step().ordinal();
             seeding.put(structure, new int[]{step, counts.merge(step, 1, Integer::sum) - 1});
         }
@@ -787,8 +791,11 @@ final class VanillaStructures {
         Frame frame = new Frame(deep || relative ? host.floor(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ()) - 64 : 0, deep);
         StructureStart made;
         synchronized (STARTS) {
-            made = structure.generate(registries, frame, frame.getBiomeSource(), randomState, level == null ? null : level.getStructureManager(),
-                    seed, chunk, 0, frame.heights, biome -> true);
+            Holder<Structure> selected = structureHolders.get(structure);
+            if (selected == null) return StructureStart.INVALID_START;
+            StructureTemplateManager templates = level == null ? null : level.getStructureManager();
+            made = structure.generate(selected, level == null ? Level.OVERWORLD : level.dimension(), registries,
+                    frame, frame.getBiomeSource(), randomState, templates, seed, chunk, 0, frame.heights, biome -> true);
         }
         if (!made.isValid()) return null;
         return frame.shift == 0 ? made : moved(made, chunk, frame.shift);
@@ -1193,8 +1200,11 @@ final class VanillaStructures {
         synchronized (STARTS) {
             // After waiting for the lock, behind other worlds' layouts: a closed world's lays nothing out.
             if (closed) throw new java.util.concurrent.CancellationException("cubic world closed");
-            return structure.generate(registries, frame, frame.getBiomeSource(), randomState, level == null ? null : level.getStructureManager(),
-                    seed, chunk, 0, frame.heights, biomes);
+            Holder<Structure> selected = structureHolders.get(structure);
+            if (selected == null) return StructureStart.INVALID_START;
+            StructureTemplateManager templates = level == null ? null : level.getStructureManager();
+            return structure.generate(selected, level == null ? Level.OVERWORLD : level.dimension(), registries,
+                    frame, frame.getBiomeSource(), randomState, templates, seed, chunk, 0, frame.heights, biomes);
         }
     }
 

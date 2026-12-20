@@ -12,6 +12,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
@@ -75,7 +77,7 @@ public final class FabricPlatform implements Platform {
     }
 
     /** What vanilla's block entity data packet does with the tag. */
-    @Override public void handleUpdateTag(BlockEntity entity, CompoundTag tag, HolderLookup.Provider registries) { entity.loadWithComponents(tag, registries); }
+    @Override public void handleUpdateTag(BlockEntity entity, CompoundTag tag, HolderLookup.Provider registries) { entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, tag)); }
 
     @Override public CompoundTag persistentData(Entity entity) { return new CompoundTag(); }
 

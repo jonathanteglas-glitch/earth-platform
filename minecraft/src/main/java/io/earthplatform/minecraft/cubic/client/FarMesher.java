@@ -567,8 +567,8 @@ final class FarMesher {
 
     private static volatile TagCache naturalCache;
     private static volatile TagCache foliageCache;
-    private static volatile HolderSet<Block>[] naturalTagSets;
-    private static volatile HolderSet<Block>[] foliageTagSets;
+    private static volatile HolderSet.Named<Block>[] naturalTagSets;
+    private static volatile HolderSet.Named<Block>[] foliageTagSets;
 
     /** Clears cached block-tag lookup tables on resource/datapack reload. */
     static void invalidateTagCaches() {
@@ -577,34 +577,34 @@ final class FarMesher {
     }
 
     @SuppressWarnings("unchecked")
-    private static HolderSet<Block>[] naturalSets() {
+    private static HolderSet.Named<Block>[] naturalSets() {
         var sets = naturalTagSets;
         if (sets != null) return sets;
-        sets = new HolderSet[] {
-                BuiltInRegistries.BLOCK.get(BlockTags.DIRT).orElse(HolderSet.empty()),
-                BuiltInRegistries.BLOCK.get(BlockTags.SAND).orElse(HolderSet.empty()),
-                BuiltInRegistries.BLOCK.get(BlockTags.SNOW).orElse(HolderSet.empty()),
-                BuiltInRegistries.BLOCK.get(BlockTags.ICE).orElse(HolderSet.empty()),
-                BuiltInRegistries.BLOCK.get(BlockTags.BASE_STONE_OVERWORLD).orElse(HolderSet.empty()),
-                BuiltInRegistries.BLOCK.get(BlockTags.TERRACOTTA).orElse(HolderSet.empty())
+        sets = new HolderSet.Named[] {
+                BuiltInRegistries.BLOCK.get(BlockTags.DIRT).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.SAND).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.SNOW).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.ICE).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.BASE_STONE_OVERWORLD).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.TERRACOTTA).orElseThrow()
         };
         naturalTagSets = sets;
         return sets;
     }
 
     @SuppressWarnings("unchecked")
-    private static HolderSet<Block>[] foliageSets() {
+    private static HolderSet.Named<Block>[] foliageSets() {
         var sets = foliageTagSets;
         if (sets != null) return sets;
-        sets = new HolderSet[] {
-                BuiltInRegistries.BLOCK.get(BlockTags.LEAVES).orElse(HolderSet.empty()),
-                BuiltInRegistries.BLOCK.get(BlockTags.LOGS).orElse(HolderSet.empty())
+        sets = new HolderSet.Named[] {
+                BuiltInRegistries.BLOCK.get(BlockTags.LEAVES).orElseThrow(),
+                BuiltInRegistries.BLOCK.get(BlockTags.LOGS).orElseThrow()
         };
         foliageTagSets = sets;
         return sets;
     }
 
-    private static int tagSetsHash(HolderSet<Block>[] sets) {
+    private static int tagSetsHash(HolderSet.Named<Block>[] sets) {
         int h = 1;
         for (var set : sets) {
             int size = set.size();

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.DrawMode;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import io.earthplatform.minecraft.EarthPlatformMod;
 import io.earthplatform.minecraft.platform.ClientPlatform;
@@ -513,7 +513,7 @@ final class CubeMesher {
         if (builders[layer] == null) {
             ByteBufferBuilder buf = allocate.apply(layer);
             try {
-                builders[layer] = new BufferBuilder(buf, VertexFormat.Mode.QUADS, LAYERS.get(layer).vertexFormat());
+                builders[layer] = new BufferBuilder(buf, DrawMode.QUADS, LAYERS.get(layer).vertexFormat());
                 memory[layer] = buf;
             } catch (Throwable failure) {
                 buf.close();
@@ -552,6 +552,7 @@ final class CubeMesher {
         @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
         @Override @Nullable public BlockEntity getBlockEntity(BlockPos pos) { return s.blockEntities.get(pos); }
         @Override public int getHeight() { return CubeWorld.MAX_Y - CubeWorld.MIN_Y + 1; }
+        @Override public int getMinY() { return CubeWorld.MIN_Y; }
         public int getMinBuildHeight() { return CubeWorld.MIN_Y; }
 
         public float getShade(Direction direction, boolean shade) {

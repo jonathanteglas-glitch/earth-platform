@@ -4,7 +4,7 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.DrawMode;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import javax.annotation.Nullable;
@@ -62,7 +62,7 @@ final class CubeBuffer implements AutoCloseable {
             if (indices == null || indexType == null) return;
             bindIndexBuffer(pass, indices, indexType);
         } else {
-            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(DrawMode.QUADS);
             bindIndexBuffer(pass, sequential.getBuffer(indexCount), invokeNoArgs(sequential, "type"));
         }
 

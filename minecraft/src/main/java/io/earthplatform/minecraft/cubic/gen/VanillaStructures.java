@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import io.earthplatform.geography.MissingTerrainException;
 import io.earthplatform.minecraft.cubic.CubeCodec;
 import io.earthplatform.minecraft.cubic.CubeWorld;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.levelgen.structure.structures.BuriedTreasureStructure;
 import net.minecraft.world.level.levelgen.structure.structures.OceanMonumentStructure;
 import net.minecraft.world.level.levelgen.structure.structures.OceanRuinStructure;
@@ -1620,20 +1621,20 @@ final class VanillaStructures {
                     int top = floor - 1 - r, bottom = adaptFillBottom(floor);
                     for (int y = top; y >= bottom; y--) {
                         BlockState was = world.realState(x, y, z);
-                        if (was.blocksMotion() && !(was.getBlock() instanceof LeavesBlock)) break;
+                        if (!was.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty() && !(was.getBlock() instanceof LeavesBlock)) break;
                         world.putReal(x, y, z, host.fill(x, y, z, top - y));
                     }
                     int from = floor + r, ground = host.ground(x, z);
                     int to = adaptCutTop(how, box.maxY(), r, ground, host.water(x, z));
                     for (int y = from; y <= to; y++)
                         if (!world.realState(x, y, z).isAir()) world.putReal(x, y, z, AIR);
-                    if (how == TerrainAdjustment.BEARD_THIN && from <= ground && ground <= to && world.realState(x, from - 1, z).blocksMotion())
+                    if (how == TerrainAdjustment.BEARD_THIN && from <= ground && ground <= to && !world.realState(x, from - 1, z).getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty())
                         world.putReal(x, from - 1, z, host.fill(x, from - 1, z, 0));
                 }
                 case BURY, ENCAPSULATE -> {
                     if (r > 3) continue;
                     for (int y = box.minY() - 3 + r; y <= box.maxY() + 3 - r; y++)
-                        if (!world.realState(x, y, z).blocksMotion()) world.putReal(x, y, z, host.fill(x, y, z, 64));
+                        if (world.realState(x, y, z).getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) world.putReal(x, y, z, host.fill(x, y, z, 64));
                 }
                 default -> {}
             }

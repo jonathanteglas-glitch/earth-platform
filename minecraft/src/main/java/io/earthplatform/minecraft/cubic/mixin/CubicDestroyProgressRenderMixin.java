@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Block-damage overlays are extracted by LevelExtractor in 26.2. Restore the real Y coordinate
- * before the encoded BlockPos is converted, falling back to vanilla outside Earth cubic levels.
+ * Block-damage overlays are extracted by LevelExtractor in 26.2. Restore the original Y coordinate
+ * before the encoded BlockPos is converted, falling back to vanilla outside cubic levels.
  */
 @Mixin(LevelExtractor.class)
 abstract class CubicDestroyProgressRenderMixin {

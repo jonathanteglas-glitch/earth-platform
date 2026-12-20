@@ -16,10 +16,10 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.biome.Biome;
@@ -52,10 +52,10 @@ final class FarFaces {
     }
 
     /** The plain white sprite far terrain draws untextured faces and water with (see {@link #white}). */
-    static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "block/far_white");
+    static final Identifier WHITE = Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "block/far_white");
     /** Near-white vanilla sprites to stand in for {@link #WHITE} if a resource pack left it out of the block atlas. */
-    private static final ResourceLocation[] WHITE_STAND_INS = {
-            ResourceLocation.withDefaultNamespace("block/snow"), ResourceLocation.withDefaultNamespace("block/white_concrete")};
+    private static final Identifier[] WHITE_STAND_INS = {
+            Identifier.withDefaultNamespace("block/snow"), Identifier.withDefaultNamespace("block/white_concrete")};
     /** Map colour for a block with none (glass, air-like blocks): mid grey. */
     static final int NO_MAP_COLOUR = 0x808080;
     /** Blocks already reported as having no texture far terrain can show, so each is logged once. */
@@ -219,7 +219,7 @@ final class FarFaces {
         return sprite != null && usable(sprite.atlasLocation(), sprite.contents().name());
     }
 
-    static boolean usable(ResourceLocation atlas, ResourceLocation name) {
+    static boolean usable(Identifier atlas, Identifier name) {
         return InventoryMenu.BLOCK_ATLAS.equals(atlas) && !MissingTextureAtlasSprite.getLocation().equals(name);
     }
 
@@ -272,7 +272,7 @@ final class FarFaces {
                 average(sprite), tint, false, layer, overlayLayer, overlay != null ? overlayTint : -1, overlayRgb);
     }
 
-    static TextureAtlasSprite sprite(ResourceLocation name) {
+    static TextureAtlasSprite sprite(Identifier name) {
         return Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS).getSprite(name);
     }
 

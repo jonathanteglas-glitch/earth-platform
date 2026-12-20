@@ -267,6 +267,7 @@ public abstract class CubeWorld {
     @Nullable public BlockState setBlockState(BlockPos pos, BlockState state, boolean moving) { return setBlockState(pos, state, moving, true); }
 
     /** As above; {@code place} false skips the new state's onPlace, as WorldEdit asks with block updates off. */
+    @SuppressWarnings("deprecation") // BlockEntity still exposes no non-deprecated cached-state setter in 26.2.
     @Nullable public BlockState setBlockState(BlockPos pos, BlockState state, boolean moving, boolean place) {
         Cube cube = cubeAtBlock(pos.getX(), pos.getY(), pos.getZ());
         if (cube == null) return null;
@@ -371,6 +372,7 @@ public abstract class CubeWorld {
     }
 
     /** Mirrors LevelChunk.setBlockEntity. */
+    @SuppressWarnings("deprecation") // Sync the block entity's cached state with the state stored in the cube.
     public boolean setBlockEntity(BlockEntity entity) {
         BlockPos pos = entity.getBlockPos();
         Cube cube = cubeAtBlock(pos.getX(), pos.getY(), pos.getZ());

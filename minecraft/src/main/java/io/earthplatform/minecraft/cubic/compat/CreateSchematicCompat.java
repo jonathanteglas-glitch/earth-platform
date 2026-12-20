@@ -59,7 +59,6 @@ public final class CreateSchematicCompat {
         if (old != null) {
             cubes.markAndNotify(pos, old, state, RAIL_PLACE_FLAGS, RAIL_UPDATE_DEPTH);
         }
-        world.neighborChanged(pos, world.getBlockState(pos.below()).getBlock(), pos.below());
         return true;
     }
 }

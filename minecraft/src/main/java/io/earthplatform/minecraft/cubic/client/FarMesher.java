@@ -580,12 +580,12 @@ final class FarMesher {
         var sets = naturalTagSets;
         if (sets != null) return sets;
         sets = new net.minecraft.core.HolderSet.Named[] {
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.DIRT),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.SAND),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.SNOW),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.ICE),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.BASE_STONE_OVERWORLD),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.TERRACOTTA)
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.DIRT),
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.SAND),
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.SNOW),
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.ICE),
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.BASE_STONE_OVERWORLD),
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.TERRACOTTA)
         };
         naturalTagSets = sets;
         return sets;
@@ -596,8 +596,8 @@ final class FarMesher {
         var sets = foliageTagSets;
         if (sets != null) return sets;
         sets = new net.minecraft.core.HolderSet.Named[] {
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.LEAVES),
-                BuiltInRegistries.BLOCK.getOrCreateTag(BlockTags.LOGS)
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.LEAVES),
+                BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.LOGS)
         };
         foliageTagSets = sets;
         return sets;

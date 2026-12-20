@@ -48,7 +48,7 @@ public final class PMWeatherCompat {
      * (day 0 begins at month 5 / May 1, with 12 months of {@link #monthLength()} days).
      */
     public static double yearFraction(Level level) {
-        return yearFraction(level.getDayTime(), monthLength);
+        return yearFraction(level.getLevelData().getDayTime(), monthLength);
     }
 
     public static double yearFraction(long dayTime, int daysPerMonth) {

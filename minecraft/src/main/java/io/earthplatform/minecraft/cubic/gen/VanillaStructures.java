@@ -31,6 +31,7 @@ import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -162,6 +163,8 @@ final class VanillaStructures {
     private final List<Kind> kinds;
     /** Each structure's decoration step and index within it, from which vanilla seeds its placement. */
     private final Map<Structure, int[]> seeding = new HashMap<>();
+    /** Stable identifiers for structures, built from the registry lookup's keyed holders. */
+    private final Map<Structure, Identifier> structureIds = new IdentityHashMap<>();
     private final Generations<Optional<Start>> starts = new Generations<>(16384);
     /** Single-flight deduplication for cold start computations so concurrent workers never re-run the same start. */
     private final ConcurrentHashMap<Long, CompletableFuture<Optional<Start>>> computingStarts = new ConcurrentHashMap<>();
@@ -219,19 +222,20 @@ final class VanillaStructures {
                       boolean generate, Host host, long seed) {
         this.level = level;
         this.registries = registries;
-        this.biomeRegistry = level != null
-                ? level.registryAccess().registryOrThrow(Registries.BIOME)
-                : registries.registry(Registries.BIOME).orElse(null);
+        HolderLookup.RegistryLookup<Biome> biomeLookup = (level != null ? level.registryAccess() : registries)
+                .lookup(Registries.BIOME).orElse(null);
+        this.biomeRegistry = copyBiomeRegistry(biomeLookup);
         this.host = host;
         this.seed = seed;
         this.randomState = randomState;
         this.generate = generate;
         this.onServerThread = level == null ? () -> false : () -> level.getServer() != null && level.getServer().isSameThread();
-        Registry<StructureSet> sets = registries.registryOrThrow(Registries.STRUCTURE_SET);
-        this.state = ChunkGeneratorStructureState.createForFlat(randomState, seed, new FrameBiomes(0), sets.holders().map(h -> (Holder<StructureSet>) h));
+        HolderLookup.RegistryLookup<StructureSet> sets = registries.lookupOrThrow(Registries.STRUCTURE_SET);
+        this.state = ChunkGeneratorStructureState.createForFlat(randomState, seed, new FrameBiomes(0),
+                sets.listElements().map(h -> (Holder<StructureSet>) h));
         List<Kind> found = new ArrayList<>();
         for (Holder<StructureSet> set : state.possibleStructureSets()) {
-            String id = set.unwrapKey().map(k -> k.location().toString()).orElse("");
+            String id = set.unwrapKey().map(k -> k.identifier().toString()).orElse("");
             StructurePlacement placement = set.value().placement();
             StructurePlacement.ExclusionZone apart = null;
             if (placement instanceof ConcentricRingsStructurePlacement) placement = strongholdGrid();
@@ -248,11 +252,13 @@ final class VanillaStructures {
                     apart, deep(id, set.value()), FLOOR_RELATIVE.contains(id)));
         }
         this.kinds = List.copyOf(found);
-        long added = found.stream().filter(k -> !k.set.unwrapKey().map(key -> key.location().getNamespace().equals("minecraft")).orElse(false)).count();
+        long added = found.stream().filter(k -> !k.set.unwrapKey().map(key -> key.identifier().getNamespace().equals("minecraft")).orElse(false)).count();
         if (added > 0) LOGGER.info("Cubic world: {} structure sets from other mods, {} placed by their own rules, {} at vanilla depths",
                 added, found.stream().filter(k -> k.spread == null).count(), found.stream().filter(k -> k.deep && !DEEP.contains(k.set.getRegisteredName())).count());
         Map<Integer, Integer> counts = new HashMap<>();
-        for (Structure structure : registries.registryOrThrow(Registries.STRUCTURE)) {
+        for (Holder.Reference<Structure> holder : registries.lookupOrThrow(Registries.STRUCTURE).listElements().toList()) {
+            Structure structure = holder.value();
+            structureIds.put(structure, holder.key().identifier());
             int step = structure.step().ordinal();
             seeding.put(structure, new int[]{step, counts.merge(step, 1, Integer::sum) - 1});
         }
@@ -349,7 +355,7 @@ final class VanillaStructures {
                 Set<Integer> written = new java.util.HashSet<>();
                 for (short at : patch.at) written.add((int) at);
                 if (!blockEntities.isEmpty()) {
-                    blockEntities.removeIf(tag -> written.contains((tag.getInt("y") & 15) << 8 | (tag.getInt("z") & 15) << 4 | tag.getInt("x") & 15));
+                    blockEntities.removeIf(tag -> written.contains((tag.getIntOr("y", 0) & 15) << 8 | (tag.getIntOr("z", 0) & 15) << 4 | tag.getIntOr("x", 0) & 15));
                 }
                 if (blockTicks != null && !blockTicks.isEmpty()) {
                     blockTicks.removeIf(t -> written.contains((t.y() & 15) << 8 | (t.z() & 15) << 4 | t.x() & 15));
@@ -757,7 +763,7 @@ final class VanillaStructures {
         } catch (RuntimeException | LinkageError failure) {
             if (copyFailed.compareAndSet(false, true))
                 LOGGER.warn("Cubic world: a start of {} could not be copied to real heights; lookups see it at its layout's depth",
-                        registries.registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure()), failure);
+                        structureId(start.getStructure()), failure);
             return null;
         }
         if (copy == null || !copy.isValid() || copy.getPieces().size() != start.getPieces().size()) return null;
@@ -805,7 +811,7 @@ final class VanillaStructures {
             int blocks = 0, entities = 0;
             for (Patch patch : overlay.values()) { blocks += patch.at.length; entities += patch.entities.size(); }
             Patch here = overlay.get(cube);
-            text.append(registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()))
+            text.append(structureId(start.start.getStructure()))
                     .append(" box ").append(start.start.getBoundingBox().moved(0, start.frame.shift, 0))
                     .append(": ").append(blocks).append(" blocks, ").append(entities).append(" entities, ")
                     .append(here == null ? 0 : here.at.length).append(" here, by cube y in this column:");
@@ -1225,7 +1231,7 @@ final class VanillaStructures {
                 throw e;
             }
             LOGGER.warn("Cubic world: structure {} failed to place at chunk {}, {}",
-                    registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()), start.chunkX, start.chunkZ, e);
+                    structureId(start.start.getStructure()), start.chunkX, start.chunkZ, e);
             Long2ObjectOpenHashMap<Patch> empty = new Long2ObjectOpenHashMap<>();
             if (start.frame.shift == 0) realStarts.put(key, start.start);
             overlayCache.put(key, empty);
@@ -1275,21 +1281,34 @@ final class VanillaStructures {
                     return copy;
                 }
                 LOGGER.debug("Cubic world: NBT clone of {} at {}, {} was incomplete (expected {} pieces, got {}); regenerating fresh start",
-                        registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()),
+                        structureId(start.start.getStructure()),
                         start.chunkX, start.chunkZ, start.start.getPieces().size(),
                         copy == null ? 0 : copy.getPieces().size());
             } catch (RuntimeException | LinkageError failure) {
                 LOGGER.debug("Cubic world: could not NBT-clone start of {} at {}, {}; regenerating fresh start",
-                        registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()),
+                        structureId(start.start.getStructure()),
                         start.chunkX, start.chunkZ, failure);
             }
         }
         Start regenerated = makeStart(kinds.get(start.kind), start.chunkX, start.chunkZ);
         if (regenerated != null && regenerated.start.isValid()) return regenerated.start;
         LOGGER.warn("Cubic world: could not clone or regenerate start of {} at {}, {}; skipping overlay to keep cached start pristine",
-                registries.registryOrThrow(Registries.STRUCTURE).getKey(start.start.getStructure()),
+                structureId(start.start.getStructure()),
                 start.chunkX, start.chunkZ);
         return null;
+    }
+
+    private Identifier structureId(Structure structure) {
+        return structureIds.getOrDefault(structure, Identifier.withDefaultNamespace("unknown"));
+    }
+
+    private static Registry<Biome> copyBiomeRegistry(@Nullable HolderLookup.RegistryLookup<Biome> lookup) {
+        if (lookup == null) return null;
+        net.minecraft.core.MappedRegistry<Biome> copy =
+                new net.minecraft.core.MappedRegistry<>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        lookup.listElements().forEach(holder ->
+                copy.register(holder.key(), holder.value(), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        return copy.freeze();
     }
 
     @Nullable private volatile Registry<Biome> fallbackBiomes;
@@ -1509,14 +1528,14 @@ final class VanillaStructures {
             states.computeIfAbsent(cube, k -> new ArrayList<>()).add(entry.getValue());
         }
         for (CompoundTag tag : world.blockEntityTags()) {
-            int y = tag.getInt("y");
+            int y = tag.getIntOr("y", 0);
             if (!CubeWorld.inRange(y)) continue;
-            long cube = SectionPos.asLong(tag.getInt("x") >> 4, y >> 4, tag.getInt("z") >> 4);
+            long cube = SectionPos.asLong(tag.getIntOr("x", 0) >> 4, y >> 4, tag.getIntOr("z", 0) >> 4);
             allCubes.add(cube);
             blockEntities.computeIfAbsent(cube, k -> new ArrayList<>()).add(tag);
         }
         for (CompoundTag tag : world.entities) {
-            ListTag pos = tag.getList("Pos", Tag.TAG_DOUBLE);
+            ListTag pos = tag.getListOrEmpty("Pos");
             if (pos.size() != 3) continue;
             int x = (int) Math.floor(pos.getDouble(0)), y = (int) Math.floor(pos.getDouble(1)), z = (int) Math.floor(pos.getDouble(2));
             if (!CubeWorld.inRange(y)) continue;

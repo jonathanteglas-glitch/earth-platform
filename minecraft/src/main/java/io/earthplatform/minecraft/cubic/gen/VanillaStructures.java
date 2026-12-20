@@ -1333,7 +1333,7 @@ final class VanillaStructures {
         int[] idx = {0};
         host.possibleBiomes().forEach(h -> {
             var key = h.unwrapKey().orElseGet(() -> net.minecraft.resources.ResourceKey.create(Registries.BIOME,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("test", "biome_" + idx[0]++)));
+                    Identifier.fromNamespaceAndPath("test", "biome_" + idx[0]++)));
             if (!reg.containsKey(key)) reg.register(key, h.value(), net.minecraft.core.RegistrationInfo.BUILT_IN);
         });
         reg.freeze();
@@ -1710,8 +1710,8 @@ final class VanillaStructures {
         @Override public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heights, RandomState random) {
             int ground = host.ground(x, z), water = host.water(x, z);
             // Down to the bottom of a shifted frame, so searches down a column find rock, not air; plain stone deep down.
-            int lo = shift != 0 ? heights.getMinBuildHeight() : Math.max(heights.getMinBuildHeight(), ground - 128);
-            int hi = Math.min(heights.getMaxBuildHeight(), Math.max(ground, water) - shift + 32);
+            int lo = shift != 0 ? heights.getMinY() : Math.max(heights.getMinY(), ground - 128);
+            int hi = Math.min(heights.getMaxY(), Math.max(ground, water) - shift + 32);
             BlockState[] states = new BlockState[Math.max(0, hi - lo)];
             for (int i = 0; i < states.length; i++) {
                 int y = lo + i + shift;

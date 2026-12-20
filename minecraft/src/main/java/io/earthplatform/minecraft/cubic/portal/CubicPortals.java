@@ -60,7 +60,7 @@ public final class CubicPortals {
     private CubicPortals() {}
 
     public static boolean livesInCubic(ServerPlayer player) {
-        return Cubic.isCubic(player.level().dimension()) || player.getTags().contains(HOME_TAG);
+        return Cubic.isCubic(player.level().dimension()) || player.entityTags().contains(HOME_TAG);
     }
 
     @Nullable public static ServerLevel cubicLevel(ServerLevel any) {
@@ -146,7 +146,7 @@ public final class CubicPortals {
         BlockPos found = nearest(cubes, registry, hold, target, SEARCH);
         if (found == null) found = nearest(cubes, registry, hold, target, LINK_SEARCH);
         if (found == NOT_READY) return waiting(entity, crossing, now);
-        boolean home = entity instanceof ServerPlayer player && player.getTags().contains(HOME_TAG);
+        boolean home = entity instanceof ServerPlayer player && player.entityTags().contains(HOME_TAG);
         if (found == null && !home) {
             CROSSINGS.remove(id);
             return null;
@@ -198,7 +198,7 @@ public final class CubicPortals {
         entity.setPortalCooldown(0);
         if (!crossing.told && entity instanceof ServerPlayer player) {
             crossing.told = true;
-            player.displayClientMessage(Component.literal("Loading the ground past the portal...").withStyle(ChatFormatting.GRAY), true);
+            player.sendOverlayMessage(Component.literal("Loading the ground past the portal...").withStyle(ChatFormatting.GRAY));
         }
         return WAIT;
     }
@@ -207,7 +207,7 @@ public final class CubicPortals {
     private static Exit givenUp(Entity entity, UUID id) {
         CROSSINGS.remove(id);
         if (entity instanceof ServerPlayer player)
-            player.displayClientMessage(Component.literal("The ground past this portal could not be loaded yet. Step out and try again in a minute."), false);
+            player.sendSystemMessage(Component.literal("The ground past this portal could not be loaded yet. Step out and try again in a minute."));
         return WAIT;
     }
 

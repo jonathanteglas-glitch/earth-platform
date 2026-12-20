@@ -42,7 +42,7 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.RandomBooleanFeatureConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.WeightedRandomFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.RootSystemConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
@@ -760,14 +760,21 @@ final class Trees {
 
     private static Pick pick(Holder<ConfiguredFeature<?, ?>> feature) {
         FeatureConfiguration config = feature.value().config();
-        if (config instanceof RandomFeatureConfiguration selector) {
-            float[] chances = new float[selector.features().size()];
+        if (config instanceof WeightedRandomFeatureConfiguration selector) {
+            // Preserve the weighted selector's distribution using conditional chances:
+            // at each entry, chance = its weight / the weight still remaining.
+            var entries = selector.features().unwrap();
+            float[] chances = new float[entries.size()];
             ConfiguredFeature<?, ?>[] trees = new ConfiguredFeature<?, ?>[chances.length];
+            int remainingWeight = entries.stream().mapToInt(entry -> entry.weight()).sum();
             for (int i = 0; i < chances.length; i++) {
-                chances[i] = selector.features().get(i).chance();
-                trees[i] = tree(selector.features().get(i).feature().value().feature());
+                var entry = entries.get(i);
+                int weight = entry.weight();
+                chances[i] = remainingWeight <= 0 ? 0.0F : (float) weight / remainingWeight;
+                remainingWeight -= weight;
+                trees[i] = tree(entry.value().value().feature());
             }
-            return new Pick(chances, trees, tree(selector.defaultFeature().value().feature()));
+            return new Pick(chances, trees, null);
         }
         if (config instanceof RandomBooleanFeatureConfiguration either)
             return new Pick(new float[]{0.5f}, new ConfiguredFeature<?, ?>[]{tree(either.featureTrue.value().feature())}, tree(either.featureFalse.value().feature()));

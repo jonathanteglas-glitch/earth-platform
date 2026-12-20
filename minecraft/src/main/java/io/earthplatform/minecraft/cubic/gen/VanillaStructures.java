@@ -30,6 +30,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.QuartPos;
@@ -61,6 +62,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -408,8 +410,8 @@ final class VanillaStructures {
             for (int rz = Math.floorDiv(cz - radius, spacing); rz <= Math.floorDiv(cz + radius, spacing); rz++)
                 for (int rx = Math.floorDiv(cx - radius, spacing); rx <= Math.floorDiv(cx + radius, spacing); rx++) {
                     ChunkPos chunk = kind.spread.getPotentialStructureChunk(seed, rx * spacing, rz * spacing);
-                    long d = (long) (chunk.x - cx) * (chunk.x - cx) + (long) (chunk.z - cz) * (chunk.z - cz);
-                    if (d <= (long) radius * radius) candidates.add(new long[]{d, kind.index, chunk.x, chunk.z});
+                    long d = (long) (chunk.x() - cx) * (chunk.x() - cx) + (long) (chunk.z() - cz) * (chunk.z() - cz);
+                    if (d <= (long) radius * radius) candidates.add(new long[]{d, kind.index, chunk.x(), chunk.z()});
                 }
         }
         candidates.sort(java.util.Comparator.comparingLong(c -> c[0]));
@@ -468,7 +470,7 @@ final class VanillaStructures {
      */
     List<StructureStart> startsAt(int cx, int cz, @Nullable Predicate<Structure> wanted, boolean probe) {
         if (!generate) return List.of();
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         boolean server = onServerThread.getAsBoolean();
         List<Start> knownLaid = known.get(key);
         List<Start> laid = knownLaid != null ? knownLaid : columns.get(key); // laid out when the column's cubes generated or loaded
@@ -526,7 +528,7 @@ final class VanillaStructures {
     }
 
     private List<StructureStart> startsLaidOut(int cx, int cz, boolean settle) {
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         List<Start> laid = columns.get(key);
         if (laid == null) laid = known.get(key);
         if (laid == null) {
@@ -573,7 +575,7 @@ final class VanillaStructures {
      */
     void warm(int cx, int cz) {
         if (!generate || closed) return;
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         if (backingOff(key)) return;
         List<Start> knownLaid = known.get(key);
         List<Start> laid = knownLaid != null ? knownLaid : columns.get(key);
@@ -592,7 +594,7 @@ final class VanillaStructures {
      */
     boolean ready(int cx, int cz) {
         if (!generate || closed) return true;
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         List<Start> knownLaid = known.get(key);
         List<Start> laid = knownLaid != null ? knownLaid : columns.get(key);
         if (laid != null && allRealStartsPresent(laid)) {
@@ -623,7 +625,7 @@ final class VanillaStructures {
     int queued() { return queued.get(); }
 
     /** Whether a chunk column's starts are laid out and published. For tests. */
-    boolean laidOut(int cx, int cz) { return known.get(ChunkPos.asLong(cx, cz)) != null; }
+    boolean laidOut(int cx, int cz) { return known.get(ChunkPos.pack(cx, cz)) != null; }
 
     /**
      * Lays something out aside for the server thread, once per key and at most {@link #MOST_QUEUED}
@@ -864,7 +866,7 @@ final class VanillaStructures {
     /** The starts reaching a chunk column, in a fixed order. */
     private List<Start> column(int cx, int cz) {
         if (!generate) return List.of();
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         List<Start> cached = columns.get(key);
         if (cached != null) return cached;
         if (isReentrantStart()) return reaching(cx, cz, kind -> true);
@@ -894,9 +896,9 @@ final class VanillaStructures {
             for (int rz = Math.floorDiv(cz - REACH, spacing); rz <= Math.floorDiv(cz + REACH, spacing); rz++)
                 for (int rx = Math.floorDiv(cx - REACH, spacing); rx <= Math.floorDiv(cx + REACH, spacing); rx++) {
                     ChunkPos chunk = kind.spread.getPotentialStructureChunk(seed, rx * spacing, rz * spacing);
-                    if (Math.abs(chunk.x - cx) > REACH || Math.abs(chunk.z - cz) > REACH) continue;
-                    if (!startsIn(kind, chunk.x, chunk.z)) continue;
-                    Start start = start(kind, chunk.x, chunk.z);
+                    if (Math.abs(chunk.x() - cx) > REACH || Math.abs(chunk.z() - cz) > REACH) continue;
+                    if (!startsIn(kind, chunk.x(), chunk.z())) continue;
+                    Start start = start(kind, chunk.x(), chunk.z());
                     if (start != null && start.reach.intersects(x0, z0, x0 + 15, z0 + 15)) found.add(start);
                 }
         }

@@ -53,7 +53,7 @@ cd fabric
 gradle --no-daemon build
 ```
 
-The Iris and Sodium compile-only artifacts resolve from Modrinth Maven. Forge Config API Port resolves from Curse Maven and remains a required runtime mod; it is not nested inside the Earth Platform jar. This is a work-in-progress port: a successful build does not replace client/server smoke testing, world-generation checks, and shader testing.
+The Iris and Sodium compile-only artifacts resolve from Modrinth Maven. Forge Config API Port resolves from Curse Maven and remains a required runtime mod; it is not nested inside the Earth Platform jar. GitHub Actions CI is enabled for pushes to this branch. This is a work-in-progress port: a successful build does not replace client/server smoke testing, world-generation checks, and shader testing.
 
 ## Fabric
 

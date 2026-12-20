@@ -40,7 +40,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -52,6 +52,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -137,16 +139,16 @@ final class ZoomPatch {
         });
         /** A stone cube under a tile's range when no reduced bottom halo is provided. */
         static final PalettedContainer<BlockState> STONE =
-                new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+                new PalettedContainer<>(Blocks.STONE.defaultBlockState(), Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
     }
 
     /** Render-layer indices into {@link CubeMesher#LAYERS}, resolved lazily when drawing. */
     private static final class Layers {
-        static final int LAYER_SOLID = CubeMesher.LAYERS.indexOf(RenderType.solid()),
-                LAYER_CUTOUT_MIPPED = CubeMesher.LAYERS.indexOf(RenderType.cutoutMipped()),
-                LAYER_CUTOUT = CubeMesher.LAYERS.indexOf(RenderType.cutout()),
-                LAYER_TRANSLUCENT = CubeMesher.LAYERS.indexOf(RenderType.translucent()),
-                LAYER_TRIPWIRE = CubeMesher.LAYERS.indexOf(RenderType.tripwire());
+        static final int LAYER_SOLID = CubeMesher.LAYERS.indexOf(ChunkSectionLayer.SOLID),
+                LAYER_CUTOUT_MIPPED = CubeMesher.LAYERS.indexOf(ChunkSectionLayer.CUTOUT),
+                LAYER_CUTOUT = CubeMesher.LAYERS.indexOf(ChunkSectionLayer.CUTOUT),
+                LAYER_TRANSLUCENT = CubeMesher.LAYERS.indexOf(ChunkSectionLayer.TRANSLUCENT),
+                LAYER_TRIPWIRE = CubeMesher.LAYERS.indexOf(ChunkSectionLayer.TRANSLUCENT);
     }
 
     /** One cube's meshes on the GPU, a buffer per layer, from its corner. */

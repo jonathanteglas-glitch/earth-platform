@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,9 +28,9 @@ abstract class TwilightPortalReturnMixin {
     private static final String EARTHPLATFORM$RETURN = "earthplatform:twilight_return";
 
     @Inject(method = "getPortalDestination", at = @At("HEAD"), cancellable = true, require = 0)
-    private void earthplatform$earthReturn(ServerLevel level, Entity entity, BlockPos portal, CallbackInfoReturnable<DimensionTransition> result) {
+    private void earthplatform$earthReturn(ServerLevel level, Entity entity, BlockPos portal, CallbackInfoReturnable<TeleportTransition> result) {
         if (PortalReturn.rememberIfEarth(EARTHPLATFORM$RETURN, level, entity, portal)) return;
-        DimensionTransition back = PortalReturn.back(EARTHPLATFORM$RETURN, level, entity);
+        TeleportTransition back = PortalReturn.back(EARTHPLATFORM$RETURN, level, entity);
         if (back != null) result.setReturnValue(back);
     }
 

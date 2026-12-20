@@ -1,61 +1,49 @@
 package io.earthplatform.minecraft.fabric.mixin;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.earthplatform.minecraft.cubic.client.CubicClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.Lightmap;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.joml.Matrix4f;
-import org.spongepowered.asm.mixin.Final;
+import org.joml.Matrix4fc;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * NeoForge's level render stages, at the points NeoForge's own patch fires them: after each chunk
- * layer (also in a shader pack's shadow pass, which draws chunk layers through this method), after
- * entities, after block entities and after particles. Applied after Sodium's, which replaces the
- * chunk layer method's body.
+ * Minecraft 26.2 extracts the level render state and executes the world through a frame graph.
+ * LevelRenderer.render returns after that graph has completed, while GameRenderer still has to
+ * composite hands, screen effects and the HUD. Draw the cubic world into the completed main target
+ * at that point, preserving vanilla depth so entities and vanilla geometry remain in front.
  */
-@Mixin(value = LevelRenderer.class, priority = 1100)
+@Mixin(LevelRenderer.class)
 abstract class LevelRendererStagesMixin {
-    @Shadow @Final private Minecraft minecraft;
-    @Shadow private Frustum cullingFrustum;
-    @Shadow private Frustum capturedFrustum;
+    @Inject(method = "render", at = @At("TAIL"))
+    private void earthplatform$afterLevelFrame(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker,
+                                               boolean renderOutline, CameraRenderState cameraState,
+                                               Matrix4fc modelViewMatrix, GpuBufferSlice terrainFog,
+                                               Vector4f fogColor, boolean shouldRenderSky, CallbackInfo info) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || !cameraState.initialized || cameraState.isPanoramicMode
+                || cameraState.cullFrustum == null || cameraState.projectionMatrix == null) return;
 
-    private Frustum earthplatform$frustum() { return capturedFrustum != null ? capturedFrustum : cullingFrustum; }
+        Camera camera = minecraft.gameRenderer.mainCamera();
+        Frustum frustum = cameraState.cullFrustum;
+        Matrix4f modelView = new Matrix4f(modelViewMatrix);
+        Matrix4f projection = new Matrix4f(cameraState.projectionMatrix);
+        PoseStack pose = new PoseStack();
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
 
-    @Inject(method = "renderSectionLayer", at = @At("RETURN"))
-    private void earthplatform$afterLayer(ChunkSectionLayer type, double x, double y, double z, Matrix4f modelView, Matrix4f projection, CallbackInfo info) {
-        CubicClient.Stage stage = type == ChunkSectionLayer.CUTOUT ? CubicClient.Stage.AFTER_CUTOUT_BLOCKS
-                : type == ChunkSectionLayer.TRANSLUCENT ? CubicClient.Stage.AFTER_TRANSLUCENT_BLOCKS : null;
-        if (stage != null) CubicClient.render(stage, minecraft.gameRenderer.mainCamera(), earthplatform$frustum(), modelView, projection,
-                new PoseStack(), minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-    }
-
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=blockentities"))
-    private void earthplatform$afterEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, Lightmap light,
-                                             Matrix4f modelView, Matrix4f projection, CallbackInfo info) {
-        CubicClient.render(CubicClient.Stage.AFTER_ENTITIES, camera, earthplatform$frustum(), modelView, projection, new PoseStack(), delta.getGameTimeDeltaPartialTick(false));
-    }
-
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=destroyProgress"))
-    private void earthplatform$afterBlockEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, Lightmap light,
-                                                  Matrix4f modelView, Matrix4f projection, CallbackInfo info) {
-        CubicClient.render(CubicClient.Stage.AFTER_BLOCK_ENTITIES, camera, earthplatform$frustum(), modelView, projection, new PoseStack(), delta.getGameTimeDeltaPartialTick(false));
-    }
-
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
-            target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V"))
-    private void earthplatform$afterParticles(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, Lightmap light,
-                                              Matrix4f modelView, Matrix4f projection, CallbackInfo info) {
-        CubicClient.render(CubicClient.Stage.AFTER_PARTICLES, camera, earthplatform$frustum(), modelView, projection, new PoseStack(), delta.getGameTimeDeltaPartialTick(false));
+        CubicClient.render(CubicClient.Stage.AFTER_CUTOUT_BLOCKS, camera, frustum, modelView, projection, pose, partialTick);
+        CubicClient.render(CubicClient.Stage.AFTER_BLOCK_ENTITIES, camera, frustum, modelView, projection, pose, partialTick);
+        CubicClient.render(CubicClient.Stage.AFTER_PARTICLES, camera, frustum, modelView, projection, pose, partialTick);
     }
 }

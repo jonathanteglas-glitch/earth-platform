@@ -44,22 +44,22 @@ public final class ModdedBiomes {
     private final int biomeMatches, blockMatches;
 
     private ModdedBiomes(Registry<Biome> biomes, Function<Identifier, Optional<Block>> blocks, boolean enabled) {
-        Holder<Biome> oldTaiga = biomes.getHolderOrThrow(Biomes.OLD_GROWTH_SPRUCE_TAIGA);
-        Holder<Biome> taiga = biomes.getHolderOrThrow(Biomes.TAIGA);
-        Holder<Biome> snowyTaiga = biomes.getHolderOrThrow(Biomes.SNOWY_TAIGA);
-        Holder<Biome> swamp = biomes.getHolderOrThrow(Biomes.SWAMP);
-        Holder<Biome> meadow = biomes.getHolderOrThrow(Biomes.MEADOW);
-        Holder<Biome> desert = biomes.getHolderOrThrow(Biomes.DESERT);
-        Holder<Biome> savanna = biomes.getHolderOrThrow(Biomes.SAVANNA);
-        Holder<Biome> plains = biomes.getHolderOrThrow(Biomes.PLAINS);
-        Holder<Biome> forest = biomes.getHolderOrThrow(Biomes.FOREST);
-        Holder<Biome> darkForest = biomes.getHolderOrThrow(Biomes.DARK_FOREST);
-        Holder<Biome> birchForest = biomes.getHolderOrThrow(Biomes.BIRCH_FOREST);
-        Holder<Biome> jungle = biomes.getHolderOrThrow(Biomes.JUNGLE);
-        Holder<Biome> sparseJungle = biomes.getHolderOrThrow(Biomes.SPARSE_JUNGLE);
-        Holder<Biome> stonyPeaks = biomes.getHolderOrThrow(Biomes.STONY_PEAKS);
-        Holder<Biome> windsweptHills = biomes.getHolderOrThrow(Biomes.WINDSWEPT_HILLS);
-        Holder<Biome> beach = biomes.getHolderOrThrow(Biomes.BEACH);
+        Holder<Biome> oldTaiga = biomes.getOrThrow(Biomes.OLD_GROWTH_SPRUCE_TAIGA);
+        Holder<Biome> taiga = biomes.getOrThrow(Biomes.TAIGA);
+        Holder<Biome> snowyTaiga = biomes.getOrThrow(Biomes.SNOWY_TAIGA);
+        Holder<Biome> swamp = biomes.getOrThrow(Biomes.SWAMP);
+        Holder<Biome> meadow = biomes.getOrThrow(Biomes.MEADOW);
+        Holder<Biome> desert = biomes.getOrThrow(Biomes.DESERT);
+        Holder<Biome> savanna = biomes.getOrThrow(Biomes.SAVANNA);
+        Holder<Biome> plains = biomes.getOrThrow(Biomes.PLAINS);
+        Holder<Biome> forest = biomes.getOrThrow(Biomes.FOREST);
+        Holder<Biome> darkForest = biomes.getOrThrow(Biomes.DARK_FOREST);
+        Holder<Biome> birchForest = biomes.getOrThrow(Biomes.BIRCH_FOREST);
+        Holder<Biome> jungle = biomes.getOrThrow(Biomes.JUNGLE);
+        Holder<Biome> sparseJungle = biomes.getOrThrow(Biomes.SPARSE_JUNGLE);
+        Holder<Biome> stonyPeaks = biomes.getOrThrow(Biomes.STONY_PEAKS);
+        Holder<Biome> windsweptHills = biomes.getOrThrow(Biomes.WINDSWEPT_HILLS);
+        Holder<Biome> beach = biomes.getOrThrow(Biomes.BEACH);
 
         int[] foundBiomes = {0};
         int[] foundBlocks = {0};
@@ -276,7 +276,7 @@ public final class ModdedBiomes {
 
     /** Whether a biome comes from a third-party mod rather than vanilla or Earth Platform. */
     public static boolean isModdedBiome(Holder<Biome> biome) {
-        String namespace = biome.unwrapKey().map(k -> k.location().getNamespace()).orElse("minecraft");
+        String namespace = biome.unwrapKey().map(k -> k.identifier().getNamespace()).orElse("minecraft");
         return !namespace.equals("minecraft") && !namespace.equals(EarthPlatformMod.MOD_ID);
     }
 
@@ -338,7 +338,7 @@ public final class ModdedBiomes {
 
     private static boolean hasModdedPath(Holder<Biome> biome, Set<String> paths) {
         return biome.unwrapKey()
-                .map(k -> !k.location().getNamespace().equals("minecraft") && paths.contains(k.location().getPath()))
+                .map(k -> !k.identifier().getNamespace().equals("minecraft") && paths.contains(k.identifier().getPath()))
                 .orElse(false);
     }
 }

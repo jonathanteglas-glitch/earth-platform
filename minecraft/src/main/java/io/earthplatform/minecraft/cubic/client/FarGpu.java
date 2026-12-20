@@ -460,7 +460,7 @@ final class FarGpu {
         use(program);
 
         int atlas = ((GlTextureView) Minecraft.getInstance().getTextureManager()
-                .getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView()).glId();
+                .getTexture(net.minecraft.data.AtlasIds.BLOCKS).getTextureView()).glId();
         int lightmap = ((GlTextureView) Minecraft.getInstance().gameRenderer.lightmap()).glId();
         previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         texArrayBound = useTexArray && !program.terrain && !program.dh && program.uTextures >= 0;

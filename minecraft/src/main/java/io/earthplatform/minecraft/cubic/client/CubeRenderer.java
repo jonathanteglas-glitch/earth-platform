@@ -38,7 +38,7 @@ import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.LightLayer;
@@ -317,7 +317,7 @@ public final class CubeRenderer {
         snapshots.invalidate(CubeKey.ofBlock(pos));
         int cx = pos.getX() >> 4, cy = pos.getY() >> 4, cz = pos.getZ() >> 4;
         boolean lighting = old.getLightEmission() != state.getLightEmission()
-                || old.getLightBlock(world.client(), pos) != state.getLightBlock(world.client(), pos);
+                || old.getLightDampening() != state.getLightDampening();
         if (lighting) { markAround(cx, cy, cz, true); return; }
         markDirty(CubeKey.pack(cx, cy, cz));
         int lx = pos.getX() & 15, ly = pos.getY() & 15, lz = pos.getZ() & 15;
@@ -551,7 +551,7 @@ public final class CubeRenderer {
         int version = versions.get(key);
         float[] from = CameraSpace.cubeCamera(camera.x, camera.y, camera.z, x, y, z);
         CubeMesher.Snapshot snapshot = new CubeMesher.Snapshot(key, version, x, y, z, states, biomes, tops,
-                from[0], from[1], from[2], world.client().effects().constantAmbientLight(),
+                from[0], from[1], from[2], world.client().dimensionType().ambientLight() > 0.0F,
                 ShaderBlocks.ids(), modelData(center),
                 center.blockEntities().isEmpty() ? Map.of() : new HashMap<>(center.blockEntities()));
         building.add(key);
@@ -669,13 +669,13 @@ public final class CubeRenderer {
      * first eye's list left the other eye's edges empty and its nearest-first order wrong.
      */
     private void prepare(Camera camera, Frustum frustum) {
-        Vec3 position = camera.getPosition();
+        Vec3 position = camera.position();
         if (drawnFrame != frame) {
             drawnFrame = frame;
             long start = System.nanoTime();
             upload();
             Timings.CUBE_UPLOAD.since(start);
-            schedule(position, camera.getYRot());
+            schedule(position, camera.yRot());
         }
         if (culledPass == LevelPasses.current()) return;
         culledPass = LevelPasses.current();
@@ -720,7 +720,7 @@ public final class CubeRenderer {
         BlockPos at = BlockPos.containing(position);
         // A camera inside a solid block (a spectator in rock) sees out through the faces round it, which no cube's
         // faces say: nothing is culled, as vanilla turns its own cave culling off there.
-        if (world.client().getBlockState(at).isSolidRender(world.client(), at)) return null;
+        if (world.client().getBlockState(at).isSolidRender()) return null;
         long from = CubeKey.ofBlock(at);
         if (from == reachedFrom && reachedVersion == visibilityVersion) return reached;
         long start = System.nanoTime();
@@ -846,7 +846,7 @@ public final class CubeRenderer {
         opaquePass = LevelPasses.current();
         prepare(camera, frustum);
         long start = System.nanoTime();
-        Vec3 position = camera.getPosition();
+        Vec3 position = camera.position();
         boolean occlude = CubeOcclusion.ON && LevelPasses.inFrame() == 0 && !visible.isEmpty() && occlusion.ready();
         if (occlude) split(position);
         drawOpaqueLayers(occlude ? first : visible, position, modelView, projection);
@@ -918,7 +918,7 @@ public final class CubeRenderer {
         if (translucentPass == LevelPasses.current()) return;
         translucentPass = LevelPasses.current();
         prepare(camera, frustum);
-        draw(CubeMesher.LAYERS.indexOf(ChunkSectionLayer.TRANSLUCENT), visible, camera.getPosition(), modelView, projection, true, true);
+        draw(CubeMesher.LAYERS.indexOf(ChunkSectionLayer.TRANSLUCENT), visible, camera.position(), modelView, projection, true, true);
     }
 
     /** Whether the opaque layers are drawn in this pass of the level already. */
@@ -931,7 +931,7 @@ public final class CubeRenderer {
      */
     public void drawShadow(Camera camera, Matrix4f modelView, Matrix4f projection) {
         upload();
-        Vec3 position = camera.getPosition();
+        Vec3 position = camera.position();
         // Iris's own shadow frustum, as its own sections are culled by: past drawing only what lies in the map, it
         // leaves out what can cast no shadow into the view, where the pack allows (see ShaderBlocks#shadowFrustum).
         Frustum iris = SHADOW_CULL ? ShaderBlocks.shadowFrustum() : null;
@@ -955,7 +955,7 @@ public final class CubeRenderer {
         shadowDrawn = all.size();
         for (int i = 0; i < CubeMesher.LAYERS.size(); i++) {
             if (CubeMesher.LAYERS.get(i) == ChunkSectionLayer.TRANSLUCENT) continue;
-            draw(i, all, camera.getPosition(), modelView, projection, false, false);
+            draw(i, all, camera.position(), modelView, projection, false, false);
         }
         all.clear();
     }
@@ -983,7 +983,7 @@ public final class CubeRenderer {
 
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 () -> "Earth Platform cube layer " + sectionLayer.label(),
-                color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                color, Optional.<org.joml.Vector4fc>empty(), depth, OptionalDouble.empty())) {
             RenderSystem.bindDefaultUniforms(pass);
             pass.setPipeline(sectionLayer.pipeline());
             pass.bindTexture("Sampler0", atlas.getTextureView(), atlas.getSampler());

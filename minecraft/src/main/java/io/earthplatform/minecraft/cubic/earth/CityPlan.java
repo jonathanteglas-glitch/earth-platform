@@ -295,15 +295,15 @@ final class CityPlan {
             if (rank == 2) return ANDESITE;
             if (rank >= 4 && voxel == 1 && !junction) {
                 double d = Math.abs(side);
-                if (rank >= 6 && distance > radius - .9) return WHITE_CONCRETE;
+                if (rank >= 6 && distance > radius - .9) return CONCRETE.white();
                 double halfStripe = .5 * Math.max(Math.abs(dx),Math.abs(dz));
-                if (!road.oneWay() && side >= -halfStripe && side < halfStripe && distance < 1) return rank >= 5 ? YELLOW_TERRACOTTA :
-                        Math.floorMod(along, 9) < 4 ? WHITE_CONCRETE : GRAY_CONCRETE;
+                if (!road.oneWay() && side >= -halfStripe && side < halfStripe && distance < 1) return rank >= 5 ? DYED_TERRACOTTA.yellow() :
+                        Math.floorMod(along, 9) < 4 ? CONCRETE.white() : CONCRETE.gray();
                 double stripe = road.oneWay() ? side : d - 3;
                 if (radius >= 4 && stripe >= -halfStripe && stripe < halfStripe && Math.floorMod(along, 10) < 4)
-                    return WHITE_CONCRETE;
+                    return CONCRETE.white();
             }
-            return GRAY_CONCRETE;
+            return CONCRETE.gray();
         }
     }
 
@@ -480,7 +480,7 @@ final class CityPlan {
                         case 4 -> OCHRE_FROGLIGHT.defaultBlockState();
                         default -> IRON_BARS.defaultBlockState();
                     };
-                if (y == roadY) return crossing && !junction && voxel == 1 ? WHITE_CONCRETE.defaultBlockState()
+                if (y == roadY) return crossing && !junction && voxel == 1 ? CONCRETE.white().defaultBlockState()
                         : road.paving(junction || wet && road.design != null, voxel).defaultBlockState();
                 if (y < roadY && y >= (shore == null ? low : roadBed)) return STONE.defaultBlockState();
             }

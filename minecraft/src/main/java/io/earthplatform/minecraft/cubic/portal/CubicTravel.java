@@ -31,16 +31,16 @@ public final class CubicTravel {
      */
     public static TeleportTransition home(ServerPlayer player, TeleportTransition target) {
         if (!CubicPortals.livesInCubic(player) || Cubic.isCubic(target.newLevel().dimension())) return target;
-        if (player.getRespawnPosition() != null && !target.missingRespawnBlock()) return target;
+        if (player.getRespawnConfig() != null && !target.missingRespawnBlock()) return target;
         // An Earth world lands players in its stand-in overworld itself, finding the ground off the server thread: they
         // wait there as on joining. Searching and loading the landing here held the server thread past its watchdog.
         if (target.newLevel().dimension() == Level.OVERWORLD && EarthWorlds.landsArrivals()) return target;
-        ServerLevel cubic = CubicPortals.cubicLevel(player.serverLevel());
+        ServerLevel cubic = CubicPortals.cubicLevel(player.level());
         if (cubic == null || !(CubicLevel.of(cubic) instanceof ServerCubeWorld cubes)) return target;
         // Its ground could not be loaded, or the landing search found the terrain unavailable: vanilla's respawn, rather than a hole or a crash.
         Vec3 arrival = CubicEvents.arrivalIfAvailable(cubes, null);
         if (arrival == null) return target;
         return new TeleportTransition(cubic, arrival, Vec3.ZERO, target.yRot(), 0.0F,
-                target.missingRespawnBlock(), target.postTeleportTransition());
+                target.missingRespawnBlock(), target.asPassenger(), target.relatives(), target.postTeleportTransition());
     }
 }

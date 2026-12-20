@@ -124,7 +124,7 @@ final class FarTextureArray {
         if (toUpload == null || toUpload.isEmpty()) return;
 
         int limit = uploadFrom + toUpload.size();
-        int active = GlStateManager._getActiveTexture();
+        int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         int prevArray = GL11C.glGetInteger(GL30C.GL_TEXTURE_BINDING_2D_ARRAY);
         int prevUnpackBuf = GL11C.glGetInteger(GL21C.GL_PIXEL_UNPACK_BUFFER_BINDING);
         int prevRowLength = GL11C.glGetInteger(GL11C.GL_UNPACK_ROW_LENGTH);

@@ -12,11 +12,11 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractorExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -89,20 +89,20 @@ public final class EarthPostcardScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean shouldCloseOnEsc() { return false; }
     // No blur, no dimming: the world is the picture.
-    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {}
+    @Override public void renderBackground(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {}
 
-    @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+    @Override public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
         int lines = place.isEmpty() ? 1 : 2, band = 12 * lines + 12;
         gui.fillGradient(0, height - band - 16, width, height - band, 0x00000000, 0x90000000);
         gui.fill(0, height - band, width, height, 0x90000000);
         int y = height - band + 4;
         if (!place.isEmpty()) {
-            gui.drawString(font, place, 10, y, 0xFFFFFF);
+            gui.text(font, place, 10, y, 0xFFFFFF);
             y += 12;
         }
-        gui.drawString(font, detail, 10, y, 0xB8E2FF);
+        gui.text(font, detail, 10, y, 0xB8E2FF);
         String mark = "Earth Platform";
-        gui.drawString(font, mark, width - 10 - font.width(mark), height - 16, 0xFFFFFF);
+        gui.text(font, mark, width - 10 - font.width(mark), height - 16, 0xFFFFFF);
         gui.flush();
         if (++frames >= FRAMES && !taken) {
             taken = true;

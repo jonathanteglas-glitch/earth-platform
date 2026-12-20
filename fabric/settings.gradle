@@ -1,6 +1,9 @@
 pluginManagement {
     repositories {
+        // Loom's plugin marker is published here; some of its transitive Kotlin artifacts
+        // (including kotlin-metadata-jvm) are published on Maven Central.
         maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
         gradlePluginPortal()
     }
 }

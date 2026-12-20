@@ -36,7 +36,7 @@ final class FabricBuildCheck {
 
     /** Both sides: the channel, and the server's half of the check. */
     static void register() {
-        PayloadTypeRegistry.configurationS2C().register(Build.TYPE, Build.CODEC);
+        PayloadTypeRegistry.clientboundConfiguration().register(Build.TYPE, Build.CODEC);
         PayloadTypeRegistry.configurationC2S().register(Build.TYPE, Build.CODEC);
         // A task added here runs before vanilla's configuration, and holds the client until it is completed.
         ServerConfigurationConnectionEvents.CONFIGURE.register((handler, server) -> handler.addTask(new Task(handler)));

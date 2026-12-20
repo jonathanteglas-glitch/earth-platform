@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.material.Fluid;
 
 /** Only an opted-in Earth constructs this generator. Wilderness retains the batched sky-top path. */
@@ -376,7 +377,7 @@ public final class CityEarthGenerator extends EarthGenerator implements CityPlan
 
     @Override public boolean allowsLanding(int x, int z) {
         MinecraftServer current = server;
-        if (current != null && current.isSameThread()) return landingIfReady(x, z, net.minecraft.Util.ioPool());
+        if (current != null && current.isSameThread()) return landingIfReady(x, z, net.minecraft.util.Util.ioPool());
         return open(plan(x >> 4, z >> 4), x, z);
     }
 
@@ -442,14 +443,14 @@ public final class CityEarthGenerator extends EarthGenerator implements CityPlan
         CityPlan layout = plan(cx, cz);
         if (stamp(section, layout, cy)) {
             if (!blockEntities.isEmpty()) blockEntities.removeIf(tag -> overwritten(layout, cx, cz,
-                    tag.getInt("x"), tag.getInt("y"), tag.getInt("z")));
+                    tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0)));
             if (!entities.isEmpty()) entities.removeIf(tag -> {
-                if (tag.contains("TileX", Tag.TAG_ANY_NUMERIC) && tag.contains("TileY", Tag.TAG_ANY_NUMERIC)
-                        && tag.contains("TileZ", Tag.TAG_ANY_NUMERIC) && overwritten(layout, cx, cz,
-                        tag.getInt("TileX"), tag.getInt("TileY"), tag.getInt("TileZ"))) return true;
-                var pos = tag.getList("Pos", Tag.TAG_DOUBLE);
-                return pos.size() == 3 && overwritten(layout, cx, cz, (int)Math.floor(pos.getDouble(0)),
-                        (int)Math.floor(pos.getDouble(1)), (int)Math.floor(pos.getDouble(2)));
+                if (tag.getIntOr("TileX", 0).isPresent() && tag.getIntOr("TileY", 0).isPresent()
+                        && tag.getIntOr("TileZ", 0).isPresent() && overwritten(layout, cx, cz,
+                        tag.getIntOr("TileX", 0), tag.getIntOr("TileY", 0), tag.getIntOr("TileZ", 0))) return true;
+                var pos = tag.getListOrEmpty("Pos");
+                return pos.size() == 3 && overwritten(layout, cx, cz, (int)Math.floor(pos.getDoubleOr(0, 0.0)),
+                        (int)Math.floor(pos.getDoubleOr(1, 0.0)), (int)Math.floor(pos.getDoubleOr(2, 0.0)));
             });
             if (!blocks.isEmpty()) blocks.removeIf(tick -> overwritten(layout, cx, cz, tick.pos()));
             if (!fluids.isEmpty()) fluids.removeIf(tick -> overwritten(layout, cx, cz, tick.pos()));
@@ -719,8 +720,8 @@ public final class CityEarthGenerator extends EarthGenerator implements CityPlan
                     if (state.isAir()) continue;
                     while (out.sections.size() <= sy) out.sections.add(null);
                     section = new LevelChunkSection(
-                            new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, AIR, PalettedContainer.Strategy.SECTION_STATES),
-                            new PalettedContainer<>(biomeIds, biome, PalettedContainer.Strategy.SECTION_BIOMES));
+                            new PalettedContainer<>(AIR, Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY)),
+                            new PalettedContainer<>(biome, Strategy.createForBiomes(biomeIds)));
                     out.sections.set(sy, section);
                 }
                 section.setBlockState(i & 15, row & 15, i >> 4, state, false);

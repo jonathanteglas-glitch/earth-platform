@@ -586,7 +586,7 @@ final class Trees {
         int step = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
         if (steps.size() > step) for (Holder<PlacedFeature> placed : steps.get(step)) {
             ConfiguredFeature<?, ?> feature = placed.value().feature().value();
-            if (feature.getSubFeatures().noneMatch(Trees::treeLike)) continue;
+            if (feature.getSubFeatures().map(Holder::value).noneMatch(Trees::treeLike)) continue;
             Added tree = added(placed);
             if (tree != null && tree.perChunk > 0 && shapes(tree.feature, tree.soil).length > 0) found.add(tree);
         }
@@ -608,7 +608,7 @@ final class Trees {
             String namespace = placed.unwrapKey().map(k -> k.identifier().getNamespace()).orElse("");
             if (namespace.equals("minecraft") || namespace.equals(EarthPlatformMod.MOD_ID)) continue;
             ConfiguredFeature<?, ?> feature = placed.value().feature().value();
-            if (feature.getSubFeatures().noneMatch(Trees::treeLike)) continue;
+            if (feature.getSubFeatures().map(Holder::value).noneMatch(Trees::treeLike)) continue;
             Added tree = added(placed);
             if (tree != null && tree.perChunk > 0 && shapes(tree.feature, tree.soil).length > 0) found.add(tree);
         }

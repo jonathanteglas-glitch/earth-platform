@@ -39,12 +39,7 @@ repositories {
 }
 
 loom {
-    mixin {
-        // tiny-remapper's mixin remapping writes @Redirect's single @At as an array, which MixinExtras
-        // can't read; the annotation processor's refmap keeps the annotations as written.
-        useLegacyMixinAp = true
-        defaultRefmapName = 'earthplatform.refmap.json'
-    }
+    // Minecraft 26.1+ is unobfuscated: Loom remaps no mixins and does not need the legacy Mixin AP/refmap.
     runs {
         client {
             client()

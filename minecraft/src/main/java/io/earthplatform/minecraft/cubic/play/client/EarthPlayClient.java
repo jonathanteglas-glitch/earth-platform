@@ -44,10 +44,10 @@ public final class EarthPlayClient {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
             if (payload.phase() == EarthStatus.PREPARING) {
-                if (minecraft.screen instanceof EarthArrivalScreen waiting) waiting.update(payload);
-                else if (minecraft.player != null) minecraft.setScreen(new EarthArrivalScreen(payload));
-            } else if (minecraft.screen instanceof EarthArrivalScreen) {
-                minecraft.setScreen(null);
+                if (minecraft.gui.screen() instanceof EarthArrivalScreen waiting) waiting.update(payload);
+                else if (minecraft.player != null) minecraft.gui.setScreen(new EarthArrivalScreen(payload));
+            } else if (minecraft.gui.screen() instanceof EarthArrivalScreen) {
+                minecraft.gui.setScreen(null);
             }
         });
     }
@@ -78,7 +78,7 @@ public final class EarthPlayClient {
                     || !(text.getKey().equals("fml.menu.mods") || text.getKey().equals("modmenu.title"))) continue;
             int full = mods.getWidth(), half = (full - 4) / 2;
             mods.setWidth(half);
-            add.accept(CycleButton.<EarthConfig.Sharpness>builder(EarthConfig.Sharpness::getTranslatedName)
+            add.accept(CycleButton.<EarthConfig.Sharpness>builder(EarthConfig.Sharpness::getTranslatedName, EarthConfig.FAR_SHARPNESS.get())
                     .withValues(EarthConfig.Sharpness.values())
                     .withInitialValue(EarthConfig.FAR_SHARPNESS.get())
                     .withTooltip(value -> Tooltip.create(Component.translatable("earthplatform.pause.sharpness.tooltip")))
@@ -120,9 +120,9 @@ public final class EarthPlayClient {
     public static void hud(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         EarthStatus.Payload now = status;
-        if (now == null || now.phase() != EarthStatus.PLAYING || minecraft.options.hideGui || !EarthConfig.SHOW_DOWNLOADS.get()) return;
+        if (now == null || now.phase() != EarthStatus.PLAYING || minecraft.gui.hud.isHidden() || !EarthConfig.SHOW_DOWNLOADS.get()) return;
         if (Util.getMillis() - statusAt > 12_000) return;
-        GuiGraphics gui = graphics;
+        GuiGraphicsExtractor gui = graphics;
         var font = minecraft.font;
         if (now.problem() == EarthStatus.UNREACHABLE) {
             Component line = Component.translatable("earthplatform.status.unreachable");

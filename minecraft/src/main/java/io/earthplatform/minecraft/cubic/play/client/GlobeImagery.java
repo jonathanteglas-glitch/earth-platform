@@ -60,7 +60,7 @@ final class GlobeImagery {
     // touches no remote tiles and shares the same decode with a fast click.
     static void warmBase() {
         if (base.get() == null && !io.earthplatform.geography.globe.MemoryPressure.tight())
-            net.minecraft.Util.ioPool().execute(GlobeImagery::loadBase);
+            net.minecraft.util.Util.ioPool().execute(GlobeImagery::loadBase);
     }
 
     private static synchronized Base loadBase() {

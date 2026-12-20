@@ -70,10 +70,10 @@ public final class EarthArrivalScreen extends Screen {
     private void leave() {
         boolean local = minecraft.isLocalServer();
         var server = minecraft.getCurrentServer();
-        if (minecraft.level != null) minecraft.level.disconnect();
-        if (local) minecraft.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
-        else minecraft.disconnect();
+        if (minecraft.level != null) minecraft.level.disconnect(Component.translatable("menu.disconnect"));
+        if (local) minecraft.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")), true);
+        else minecraft.disconnect(null, false);
         TitleScreen title = new TitleScreen();
-        minecraft.setScreen(local || server == null ? title : new JoinMultiplayerScreen(title));
+        minecraft.gui.setScreen(local || server == null ? title : new JoinMultiplayerScreen(title));
     }
 }

@@ -56,12 +56,12 @@ public final class EarthSolarClient {
         if (grid == null) return Float.NaN;
         Vec3 pos = position();
         if (pos == null) return Float.NaN;
-        float smooth = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) && level.tickRateManager().runsNormally()
+        float smooth = level.getGameRules().get(GameRules.ADVANCE_TIME) && level.tickRateManager().runsNormally()
                 ? Math.clamp(partialTick, 0.0F, 1.0F)
                 : 0.0F;
         GeoPoint point = EarthSolar.geographic(grid, pos.x, pos.z);
         if (point == null) return Float.NaN;
-        return EarthSolar.timeOfDay(level.getDayTime(), smooth, point.latitude(), point.longitude(), yearDays());
+        return EarthSolar.timeOfDay(level.getDefaultClockTime(), smooth, point.latitude(), point.longitude(), yearDays());
     }
 
     @Nullable
@@ -74,8 +74,8 @@ public final class EarthSolarClient {
     @Nullable
     private static Vec3 position() {
         Minecraft minecraft = Minecraft.getInstance();
-        Camera camera = minecraft.gameRenderer == null ? null : minecraft.gameRenderer.getMainCamera();
-        if (camera != null && camera.isInitialized()) return camera.getPosition();
+        Camera camera = minecraft.gameRenderer == null ? null : minecraft.gameRenderer.mainCamera();
+        if (camera != null && camera.isInitialized()) return camera.position();
         return minecraft.player == null ? null : minecraft.player.position();
     }
 }

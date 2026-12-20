@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.OptionsList;
@@ -66,7 +67,7 @@ public final class EarthCreditsScreen extends Screen {
         for (GuiEventListener child : screen.children()) {
             if (child instanceof OptionsList list) {
                 list.addSmall(Button.builder(Component.translatable("earthplatform.credits.button"),
-                        button -> Minecraft.getInstance().setScreen(new EarthCreditsScreen(screen))).width(310).build(), null);
+                        button -> Minecraft.getInstance().gui.setScreen(new EarthCreditsScreen(screen))).width(310).build(), null);
                 return;
             }
         }
@@ -155,16 +156,16 @@ public final class EarthCreditsScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         double page = viewHeight() - LINE * 2;
-        switch (key) {
+        switch (event.key()) {
             case 264 -> scroll += SCROLL_STEP;   // down arrow
             case 265 -> scroll -= SCROLL_STEP;   // up arrow
             case 267 -> scroll += page;          // page down
             case 266 -> scroll -= page;          // page up
             case 268 -> scroll = 0;              // home
             case 269 -> scroll = maxScroll();    // end
-            default -> { return super.keyPressed(key, scanCode, modifiers); }
+            default -> { return super.keyPressed(event); }
         }
         scroll = Mth.clamp(scroll, 0, maxScroll());
         return true;
@@ -198,6 +199,6 @@ public final class EarthCreditsScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 }

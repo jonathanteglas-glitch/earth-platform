@@ -61,9 +61,8 @@ public final class EarthSetupScreen extends Screen {
         cities = addRenderableWidget(CycleButton.onOffBuilder(enabled)
                 .withTooltip(on -> Tooltip.create(Component.translatable("earthplatform.setup.cities.tooltip")))
                 .create(width / 2 - 155, height - 124, 310, 20, Component.translatable("earthplatform.setup.cities")));
-        projection = addRenderableWidget(CycleButton.<String>builder(EarthSetupScreen::projectionLabel)
+        projection = addRenderableWidget(CycleButton.<String>builder(EarthSetupScreen::projectionLabel, initialProjection)
                 .withValues(MercatorGrid.PROJECTION_ID, BteDymaxionProjection.PROJECTION_ID)
-                .withInitialValue(initialProjection)
                 .withTooltip(id -> Tooltip.create(Component.translatable(BteDymaxionProjection.PROJECTION_ID.equals(id)
                         ? "earthplatform.setup.projection.bte_dymaxion.tooltip"
                         : "earthplatform.setup.projection.web_mercator.tooltip")))
@@ -102,12 +101,12 @@ public final class EarthSetupScreen extends Screen {
                 : "earthplatform.setup.projection.web_mercator");
     }
 
-    @Override public void resize(Minecraft client, int width, int height) {
+    @Override public void resize(int width, int height) {
         kept = point().orElse(kept);
         keptImagery = imagery.getValue();
         keptCities = cities.getValue();
         keptProjection = projection.getValue();
-        super.resize(client, width, height);
+        super.resize(width, height);
     }
 
     private void openGlobe() {
@@ -116,7 +115,7 @@ public final class EarthSetupScreen extends Screen {
         keptImagery = imagery.getValue();
         keptCities = cities.getValue();
         keptProjection = projection.getValue();
-        minecraft.setScreen(new EarthGlobeScreen(this, at[0], at[1], keptProjection, (lat, lon) -> kept = new double[]{lat, lon}));
+        minecraft.gui.setScreen(new EarthGlobeScreen(this, at[0], at[1], keptProjection, (lat, lon) -> kept = new double[]{lat, lon}));
     }
 
     private void select(EarthPlaces.Place place) {
@@ -165,7 +164,7 @@ public final class EarthSetupScreen extends Screen {
         });
     }
 
-    @Override public void onClose() { minecraft.setScreen(parent); }
+    @Override public void onClose() { minecraft.gui.setScreen(parent); }
 
     private String townFor = "", town = "";
 
@@ -225,12 +224,13 @@ public final class EarthSetupScreen extends Screen {
 
         PlaceEntry(EarthPlaces.Place place) { this.place = place; }
 
-        @Override public void extractRenderState(GuiGraphicsExtractor gui, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
+        @Override public void extractContent(GuiGraphicsExtractor gui, int mouseX, int mouseY, boolean hovering, float partialTick) {
+            int left = getContentX(), top = getContentY();
             gui.text(font, place.name(), left + 4, top + 3, 0xFFFFFF);
             gui.text(font, place.region(), left + 8 + font.width(place.name()), top + 3, 0x9A9A9A);
         }
 
-        @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
             select(place);
             return true;
         }

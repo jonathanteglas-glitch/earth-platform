@@ -52,6 +52,10 @@ final class CubeBuffer implements AutoCloseable {
         }
     }
 
+    boolean hasData() {
+        return vertices != null && indexCount > 0;
+    }
+
     /** Appends this cube's layer to the currently active 26.2 render pass. */
     void draw(RenderPass pass) {
         if (vertices == null || indexCount <= 0) return;

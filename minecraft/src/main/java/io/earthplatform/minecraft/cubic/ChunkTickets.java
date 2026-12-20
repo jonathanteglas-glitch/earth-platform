@@ -713,7 +713,7 @@ public final class ChunkTickets {
         if (kept == null) kept = List.of(new ForcedHeights.Height(GROUND, 0));
         StringBuilder text = new StringBuilder("Earth keeps ");
         for (int i = 0; i < kept.size(); i++) {
-            int[] band = cubes.tickets().band(chunk.x, chunk.z, kept.get(i).y());
+            int[] band = cubes.tickets().band(chunk.x(), chunk.z(), kept.get(i).y());
             if (i > 0) text.append(i == kept.size() - 1 ? " and " : ", ");
             if (kept.get(i).y() == GROUND) text.append(band == null ? "its ground band" : "its ground band, Y " + band[0] + " to " + band[1]);
             else text.append("Y ").append(band[0]).append(" to ").append(band[1]);

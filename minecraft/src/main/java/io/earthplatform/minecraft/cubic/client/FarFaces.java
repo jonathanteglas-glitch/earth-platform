@@ -20,6 +20,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -129,9 +132,10 @@ final class FarFaces {
         if (cached != null) return cached;
         return tints.computeIfAbsent(lookup, key -> {
             BiomeView view = new BiomeView(biome);
+            BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(state, key.index);
             int color = key.index == -2
                     ? ClientPlatform.INSTANCE.fluidTint(state.getFluidState(), view, BlockPos.ZERO)
-                    : Minecraft.getInstance().getBlockColors().getColor(state, view, BlockPos.ZERO, key.index);
+                    : source == null ? -1 : source.colorInWorld(state, view, BlockPos.ZERO);
             return color == -1 ? 0xFFFFFF : color & 0xFFFFFF;
         });
     }
@@ -282,7 +286,7 @@ final class FarFaces {
     }
 
     static TextureAtlasSprite sprite(Identifier name) {
-        return Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(name);
+        return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(name);
     }
 
     /** Mean ARGB of a sprite's first frame: colour over its mostly opaque pixels, alpha over all of them. */
@@ -292,8 +296,9 @@ final class FarFaces {
                 NativeImage image = ClientPlatform.INSTANCE.originalImage(sprite.contents());
                 int width = sprite.contents().width(), height = sprite.contents().height();
                 long r = 0, g = 0, b = 0, n = 0, a = 0;
+                int[] pixels = image.getPixelsABGR();
                 for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
-                    int abgr = image.getPixelRGBA(x, y);
+                    int abgr = pixels[y * width + x];
                     a += abgr >>> 24;
                     if ((abgr >>> 24) < 128) continue;
                     r += abgr & 255; g += abgr >> 8 & 255; b += abgr >> 16 & 255; n++;
@@ -311,12 +316,12 @@ final class FarFaces {
         @Override public int getBlockTint(BlockPos pos, ColorResolver resolver) {
             return biome == null ? 0xFFFFFF : resolver.getColor(biome.value(), pos.getX(), pos.getZ());
         }
-        @Override public float getShade(Direction direction, boolean shade) { return 1.0F; }
+        @Override public CardinalLighting cardinalLighting() { return CardinalLighting.DEFAULT; }
         @Override public LevelLightEngine getLightEngine() { return Minecraft.getInstance().level.getLightEngine(); }
         @Override @Nullable public BlockEntity getBlockEntity(BlockPos pos) { return null; }
         @Override public BlockState getBlockState(BlockPos pos) { return Blocks.AIR.defaultBlockState(); }
         @Override public FluidState getFluidState(BlockPos pos) { return Blocks.AIR.defaultBlockState().getFluidState(); }
         @Override public int getHeight() { return CubeWorld.MAX_Y - CubeWorld.MIN_Y + 1; }
-        @Override public int getMinBuildHeight() { return CubeWorld.MIN_Y; }
+        @Override public int getMinY() { return CubeWorld.MIN_Y; }
     }
 }

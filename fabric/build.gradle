@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.17.21'
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
     id 'java'
 }
 
@@ -60,21 +60,18 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    mappings loom.layered {
-        officialMojangMappings()
-    }
-    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     // Forge Config API Port is a mod of its own: players install it next to Earth Platform (Modrinth and CurseForge
     // list it as a required dependency, so launchers fetch it). It is never nested in the jar.
-    modImplementation "curse.maven:forge-config-api-port-547434:8292030"
+    implementation "curse.maven:forge-config-api-port-547434:8292030"
 
     // NeoForge's classpath carries these annotations; vanilla Fabric does not.
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
     // Compile-only integration points for the current 26.2 Fabric rendering stack.
-    modCompileOnly "maven.modrinth:YL57xq9U:gxZWWnKH" // Iris 1.11.4+26.2-fabric
-    modCompileOnly "maven.modrinth:AANobbMI:ptevCkYt" // Sodium 0.9.4 for 26.2
+    compileOnly "maven.modrinth:YL57xq9U:gxZWWnKH" // Iris 1.11.4+26.2-fabric
+    compileOnly "maven.modrinth:AANobbMI:ptevCkYt" // Sodium 0.9.4 for 26.2
 }
 
 processResources {

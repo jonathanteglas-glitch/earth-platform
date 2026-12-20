@@ -619,7 +619,7 @@ final class FarGpu {
         if (program.uFogColor >= 0) GL20C.glUniform4f(program.uFogColor, fog[0], fog[1], fog[2], fog[3]);
         if (!packMode && (program.uSun >= 0 || program.uHaze >= 0)) {
             net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
-            float angle = level == null ? 0.0F : (float) (level.getTimeOfDay(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) * Math.PI * 2.0);
+            float angle = level == null ? 0.0F : (float) (((level.getLevelData().getDayTime() + net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) % 24000.0) / 24000.0 * Math.PI * 2.0);
             // Active directional light (sun by day, moon by night) in xyz (y >= 0), and signed sun elevation cos(angle) in w.
             float sx = -(float) Math.sin(angle), sy = (float) Math.cos(angle);
             float lx = sy < 0.0F ? -sx : sx, ly = Math.abs(sy), lz = 0.30F;

@@ -1,7 +1,6 @@
 package io.earthplatform.minecraft.cubic.client;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DrawMode;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -36,6 +35,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -513,7 +513,7 @@ final class CubeMesher {
         if (builders[layer] == null) {
             ByteBufferBuilder buf = allocate.apply(layer);
             try {
-                builders[layer] = new BufferBuilder(buf, DrawMode.QUADS, LAYERS.get(layer).vertexFormat());
+                builders[layer] = new BufferBuilder(buf, VertexFormat.Mode.QUADS, LAYERS.get(layer).vertexFormat());
                 memory[layer] = buf;
             } catch (Throwable failure) {
                 buf.close();
@@ -566,7 +566,7 @@ final class CubeMesher {
         }
 
         @Override public LevelLightEngine getLightEngine() { return Minecraft.getInstance().level.getLightEngine(); }
-        @Override public boolean cardinalLighting() { return true; }
+        @Override public CardinalLighting cardinalLighting() { return CardinalLighting.DEFAULT; }
 
         @Override public int getBrightness(LightLayer layer, BlockPos pos) {
             int i = at(pos);

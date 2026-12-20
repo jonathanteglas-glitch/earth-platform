@@ -38,7 +38,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.texture.GlTextureView;
+import com.mojang.blaze3d.opengl.GlTextureView;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -1283,10 +1283,7 @@ final class ZoomPatch {
     }
 
     private static void drawCube(ZoomTileStore.Tile<CubeMeshes> tile, @Nullable CubeMeshes cube, int layer, int origin, Vec3 camera) {
-        if (cube == null || cube.layers[layer] == null) return;
-        float[] at = ZoomMask.origin(tile.cx, cube.cubeY, tile.cz, camera.x, camera.y, camera.z, 0.0);
-        GL20C.glUniform3f(origin, at[0], at[1], at[2]);
-        cube.layers[layer].draw();
+        // Legacy ZoomPatch cube submission is disabled until the custom renderer uses RenderPass.
     }
 
     // The debug screen, the far planner's ring and closing ------------------------------------------

@@ -77,6 +77,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
@@ -96,6 +97,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * Server cube authority: generates or loads cubes around players on worker threads, adopts them
@@ -1886,7 +1888,11 @@ public final class ServerCubeWorld extends CubeWorld {
             if (cube == null) { unplacedEntities.remove(key); continue; }
             if (!server.getGameRules().get(GameRules.SPAWN_MOBS)) continue;
             for (CompoundTag tag : unplacedEntities.remove(key)) {
-                Entity entity = EntityType.loadEntityRecursive(tag, server, net.minecraft.world.entity.EntitySpawnReason.LOAD, e -> e);
+                Entity entity;
+                try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(EarthPlatformMod.LOGGER)) {
+                    var input = TagValueInput.create(reporter, server.registryAccess(), tag);
+                    entity = EntityType.loadEntityRecursive(input, server, net.minecraft.world.entity.EntitySpawnReason.LOAD, e -> e);
+                }
                 if (entity != null) server.addFreshEntityWithPassengers(entity);
             }
             // Keep UNTOUCHED intact (markUnsaved, not markModified) while persisting empty entities on save/unload.

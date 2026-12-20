@@ -24,7 +24,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -623,7 +623,7 @@ final class Trees {
     static boolean treeLike(ConfiguredFeature<?, ?> feature) {
         Feature<?> kind = feature.feature();
         if (kind == Feature.TREE || feature.config() instanceof TreeConfiguration) return true;
-        ResourceLocation id = BuiltInRegistries.FEATURE.getKey(kind);
+        Identifier id = BuiltInRegistries.FEATURE.getKey(kind);
         return id != null && !id.getNamespace().equals("minecraft");
     }
 
@@ -632,7 +632,7 @@ final class Trees {
      * depth filter the deepest water, its would-survive check the sapling that names its ground.
      */
     /** Whether a feature's id names a palm (palm_trees, coconut_palm, palmetto): a token starting with "palm". */
-    static boolean palmId(@Nullable ResourceLocation id) {
+    static boolean palmId(@Nullable Identifier id) {
         if (id == null) return false;
         for (String token : id.getPath().toLowerCase(java.util.Locale.ROOT).split("[^a-z0-9]+")) if (token.startsWith("palm")) return true;
         return false;

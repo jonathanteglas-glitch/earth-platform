@@ -11,7 +11,7 @@ import io.earthplatform.minecraft.platform.Platform;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -40,7 +40,7 @@ public final class EarthSolar {
 
     /** Server-to-client sync of the localized day/night settings so multiplayer clients match the server. */
     public record Payload(boolean enabled, int yearDays) implements CustomPacketPayload {
-        public static final Type<Payload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth_solar"));
+        public static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(EarthPlatformMod.MOD_ID, "earth_solar"));
         public static final StreamCodec<FriendlyByteBuf, Payload> CODEC = StreamCodec.of(
                 (buf, p) -> { buf.writeBoolean(p.enabled); buf.writeVarInt(p.yearDays); },
                 buf -> new Payload(buf.readBoolean(), buf.readVarInt()));

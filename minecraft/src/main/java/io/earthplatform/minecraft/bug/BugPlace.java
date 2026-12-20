@@ -35,7 +35,7 @@ public final class BugPlace {
         }
         return new GithubBugLink.Facts(
                 BuildInfo.version(),
-                SharedConstants.getCurrentVersion().getName(),
+                SharedConstants.getCurrentVersion().name(),
                 Loader.INSTANCE.name(),
                 Loader.INSTANCE.version(),
                 ReportText.side(Loader.INSTANCE.isClient()),

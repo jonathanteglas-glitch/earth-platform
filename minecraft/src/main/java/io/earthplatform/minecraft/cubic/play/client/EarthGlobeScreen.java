@@ -594,7 +594,7 @@ public final class EarthGlobeScreen extends Screen {
                 // The edge of the globe darkens a little, and where worlds cannot start is dimmed.
                 double light = 0.62 + 0.38 * Math.sqrt(cosAngle);
                 if (Math.abs(lat) > LIMIT) light *= 0.55;
-                image.setPixelRGBA(tx, ty, abgr(GlobeImagery.scale(colour, light)));
+                image.setPixelABGR(tx, ty, abgr(GlobeImagery.scale(colour, light)));
             }
         }
         texture.upload();

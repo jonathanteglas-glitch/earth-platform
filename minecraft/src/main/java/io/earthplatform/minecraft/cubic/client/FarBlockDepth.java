@@ -48,28 +48,10 @@ public final class FarBlockDepth {
         RenderSystem.assertOnRenderThread();
         int drawn = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
         if (drawn == 0) return false;
-        Minecraft mc = Minecraft.getInstance();
-        var main = mc == null ? null : mc.gameRenderer.mainRenderTarget();
-        if (main != null && drawn == main.frameBufferId && drawn == cachedMainFbo
-                && main.getDepthTextureId() == cachedMainDepthTex && cachedMainDepthTex > 0
-                && main.width == cachedMainWidth && main.height == cachedMainHeight
-                && cachedMainFormat != 0) {
-            return copyKnown(drawn, cachedMainWidth, cachedMainHeight, cachedMainFormat);
-        }
         int[] size = boundSize();
         if (size == null) return false;
-        boolean ok = copyVerified(drawn, size[0], size[1]);
-        if (ok && main != null && drawn == main.frameBufferId
-                && main.width == size[0] && main.height == size[1] && main.getDepthTextureId() > 0) {
-            cachedMainFbo = drawn;
-            cachedMainDepthTex = main.getDepthTextureId();
-            cachedMainWidth = size[0];
-            cachedMainHeight = size[1];
-            cachedMainFormat = lastSourceFormat;
-        }
-        return ok;
+        return copyVerified(drawn, size[0], size[1]);
     }
-
     /**
      * The size of the framebuffer being drawn into, read from what it actually holds rather than from the game's main
      * target, which a mod may draw the world away from: null unless its colour and its depth are the same size and
@@ -160,7 +142,7 @@ public final class FarBlockDepth {
         if (scissor) GL11C.glDisable(GL11C.GL_SCISSOR_TEST);
         GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, drawn);
         if (copying) {
-            int active = GlStateManager._getActiveTexture();
+            int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
             int boundTexture = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
             GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, texture);
@@ -230,7 +212,7 @@ public final class FarBlockDepth {
         int pixels = stencil ? GL30C.GL_DEPTH_STENCIL : GL11C.GL_DEPTH_COMPONENT;
         int type = format == GL30C.GL_DEPTH24_STENCIL8 ? GL30C.GL_UNSIGNED_INT_24_8
                 : format == GL30C.GL_DEPTH32F_STENCIL8 ? GL30C.GL_FLOAT_32_UNSIGNED_INT_24_8_REV : GL11C.GL_FLOAT;
-        int active = GlStateManager._getActiveTexture();
+        int active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
         int bound = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
         GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, texture);

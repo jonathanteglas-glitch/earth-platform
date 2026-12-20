@@ -42,7 +42,9 @@ abstract class PalettedContainerMixin<T> implements PalettedContainerDeepCopy.Co
             BitStorage storage = (BitStorage) h.storageGetter.invokeExact(data);
             Palette<T> palette = (Palette<T>) (Palette<?>) h.paletteGetter.invokeExact(data);
             if (storage instanceof ZeroBitStorage) {
-                return new PalettedContainer<>(registry, palette.valueFor(0), strategy);
+                Object config = h.configGetter.invokeExact(data);
+                return (PalettedContainer<T>) h.fiveArgCtor.invokeExact(registry, strategy, config,
+                        storage.copy(), (List<?>) List.of(palette.valueFor(0)));
             }
             List<T> values;
             if (palette instanceof GlobalPalette<?>) {

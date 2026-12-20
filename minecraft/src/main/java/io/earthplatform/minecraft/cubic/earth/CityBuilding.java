@@ -15,7 +15,7 @@ final class CityBuilding {
         new Palette(DYED_TERRACOTTA.white(), STRIPPED_SPRUCE_WOOD, SPRUCE_PLANKS, STAINED_GLASS.gray(), DARK_OAK_PLANKS, BIRCH_PLANKS),
         new Palette(CALCITE, POLISHED_ANDESITE, CONCRETE.white(), STAINED_GLASS.lightBlue(), TUFF_BRICKS, OAK_PLANKS),
         new Palette(STRIPPED_OAK_WOOD, DARK_OAK_WOOD, BIRCH_PLANKS, STAINED_GLASS.gray(), DEEPSLATE_BRICKS, SPRUCE_PLANKS),
-        new Palette(STONE_BRICKS, POLISHED_TUFF, SMOOTH_QUARTZ, STAINED_GLASS.lightGray(), CUT_COPPER.waxedWeathered(), DARK_OAK_PLANKS)
+        new Palette(STONE_BRICKS, POLISHED_TUFF, SMOOTH_QUARTZ, STAINED_GLASS.lightGray(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.Identifier.withDefaultNamespace("waxed_weathered_cut_copper")).orElseThrow().value(), DARK_OAK_PLANKS)
     };
     private static final Palette[] WARM = {
         new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, STRIPPED_ACACIA_WOOD, STAINED_GLASS.brown(), DYED_TERRACOTTA.orange(), BIRCH_PLANKS),
@@ -27,7 +27,7 @@ final class CityBuilding {
         new Palette(BRICKS, POLISHED_GRANITE, SMOOTH_SANDSTONE, STAINED_GLASS.gray(), TUFF_BRICKS, OAK_PLANKS),
         new Palette(SMOOTH_SANDSTONE, CUT_SANDSTONE, CALCITE, STAINED_GLASS.lightGray(), DEEPSLATE_TILES, BIRCH_PLANKS),
         new Palette(DYED_TERRACOTTA.lightGray(), POLISHED_ANDESITE, DIORITE, STAINED_GLASS.cyan(), STONE_BRICKS, SMOOTH_STONE),
-        new Palette(DYED_TERRACOTTA.white(), POLISHED_DIORITE, CONCRETE.white(), STAINED_GLASS.gray(), CUT_COPPER.waxedOxidized(), BIRCH_PLANKS),
+        new Palette(DYED_TERRACOTTA.white(), POLISHED_DIORITE, CONCRETE.white(), STAINED_GLASS.gray(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.Identifier.withDefaultNamespace("waxed_oxidized_cut_copper")).orElseThrow().value(), BIRCH_PLANKS),
         new Palette(PACKED_MUD, MUD_BRICKS, SANDSTONE, STAINED_GLASS.brown(), DYED_TERRACOTTA.gray(), SPRUCE_PLANKS)
     };
     private static final Palette[] STONE_BLOCKS = {

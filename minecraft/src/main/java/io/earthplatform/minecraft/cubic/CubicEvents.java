@@ -19,6 +19,7 @@ import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -27,6 +28,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,11 +41,11 @@ public final class CubicEvents {
         if (!(levelAccessor instanceof ServerLevel level) || !Cubic.isCubic(level.dimension())) return;
         // A replay's levels are rebuilt by its recorded cube packets: nothing is made or sent there.
         if (io.earthplatform.minecraft.cubic.compat.FlashbackCompat.replayServer(level.getServer())) {
-            EarthPlatformMod.LOGGER.info("Cubic world: {} plays back from a replay; its cubes come from the recording", level.dimension().location());
+            EarthPlatformMod.LOGGER.info("Cubic world: {} plays back from a replay; its cubes come from the recording", level.dimension().identifier());
             return;
         }
         var folder = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT));
-        CubeGenerator generator = CubicSettings.open(folder, level.getSeed(), level.registryAccess().registryOrThrow(Registries.BIOME));
+        CubeGenerator generator = CubicSettings.open(folder, level.getSeed(), level.registryAccess().lookupOrThrow(Registries.BIOME));
         ((CubicLevel) level).earthplatform$setCubes(new ServerCubeWorld(level, generator));
         // Fetch the data around the arrival point now, so the first visit does not wait on it.
         int[] home = generator.arrival();
@@ -208,7 +211,8 @@ public final class CubicEvents {
                 float yaw = lookOut(cubes, stand, facing(stand, arrival.view, arrival.player.getYRot()));
                 // Charged only once the move is confirmed: a mod vetoing the teleport leaves them where they were, unpaid.
                 boolean landed = io.earthplatform.minecraft.cubic.play.EarthRules.land(arrival.source, arrival.player, arrival.fare, () -> {
-                    arrival.player.teleportTo(level, stand.x, stand.y, stand.z, yaw, 0.0F);
+                    if (arrival.player.teleport(new TeleportTransition(level, new Vec3(stand.x, stand.y, stand.z),
+                          arrival.player.getDeltaMovement(), yaw, 0.0F, TeleportTransition.DO_NOTHING)) == null) return false;
                     return arrivedAt(arrival.player, level, stand);
                 });
                 if (!landed) {
@@ -277,7 +281,7 @@ public final class CubicEvents {
      */
     public static int[] scatter(ServerCubeWorld cubes, int[] spot) {
         if (!(cubes.level() instanceof ServerLevel level)) return spot;
-        return scatter(cubes, spot, level.random);
+        return scatter(cubes, spot, level.getRandom());
     }
 
     /**
@@ -288,7 +292,7 @@ public final class CubicEvents {
         if (!(cubes.level() instanceof ServerLevel level)) return spot;
         // An Earth world sets the rule to 0 so vanilla never searches the stand-in overworld for a
         // spawn; the Earth then scatters over vanilla's default instead.
-        int rule = level.getServer().getSpawnRadius(level), radius = rule > 0 ? rule : DEFAULT_SPAWN_RADIUS;
+        int rule = level.getGameRules().get(GameRules.RESPAWN_RADIUS), radius = rule > 0 ? rule : DEFAULT_SPAWN_RADIUS;
         CubeGenerator generator = cubes.generator();
         int ground = generator.surfaceY(spot[0], spot[1]);
         for (int attempt = 0; attempt < 16; attempt++) {
@@ -489,23 +493,24 @@ public final class CubicEvents {
         root.then(Commands.literal("enter").executes(context -> enter(context.getSource())));
         root.then(Commands.literal("leave").executes(context -> {
             ServerPlayer player = context.getSource().getPlayerOrException();
-            ServerLevel overworld = player.server.overworld();
-            var spawn = overworld.getSharedSpawnPos();
-            player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, player.getYRot(), player.getXRot());
+            ServerLevel overworld = player.level().getServer().overworld();
+            var spawn = overworld.getRespawnData().pos();
+            player.teleport(new TeleportTransition(overworld, new Vec3(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5),
+                  Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
             return 1;
         }));
-        root.then(Commands.literal("find").requires(CubicEvents::mayMove).then(Commands.argument("block", net.minecraft.commands.arguments.ResourceLocationArgument.id())
-                .executes(context -> approach(context.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(context, "block")))));
+        root.then(Commands.literal("find").requires(CubicEvents::mayMove).then(Commands.argument("block", IdentifierArgument.id())
+                .executes(context -> approach(context.getSource(), IdentifierArgument.getId(context, "block")))));
         root.then(Commands.literal("goto").requires(CubicEvents::mayMove).then(Commands.argument("latitude", DoubleArgumentType.doubleArg(-85, 85))
                 .then(Commands.argument("longitude", DoubleArgumentType.doubleArg(-180, 180)).executes(context -> travel(context.getSource(),
                         DoubleArgumentType.getDouble(context, "latitude"), DoubleArgumentType.getDouble(context, "longitude"))))));
-        root.then(Commands.literal("locate").then(Commands.argument("structure", net.minecraft.commands.arguments.ResourceLocationArgument.id())
-                .executes(context -> locate(context.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(context, "structure")))));
+        root.then(Commands.literal("locate").then(Commands.argument("structure", IdentifierArgument.id())
+                .executes(context -> locate(context.getSource(), IdentifierArgument.getId(context, "structure")))));
         root.then(Commands.literal("structures").executes(context -> {
             ServerPlayer player = context.getSource().getPlayerOrException();
             if (!(CubicLevel.of(player.level()) instanceof ServerCubeWorld cubes)) return 0;
             var pos = player.blockPosition();
-            java.util.concurrent.CompletableFuture.supplyAsync(() -> cubes.generator().structuresAt(pos.getX(), pos.getY(), pos.getZ()), net.minecraft.Util.backgroundExecutor())
+            java.util.concurrent.CompletableFuture.supplyAsync(() -> cubes.generator().structuresAt(pos.getX(), pos.getY(), pos.getZ()), net.minecraft.util.Util.backgroundExecutor())
                     .thenAcceptAsync(text -> context.getSource().sendSuccess(() -> Component.literal(text), false), context.getSource().getServer());
             return 1;
         }));
@@ -513,7 +518,7 @@ public final class CubicEvents {
         root.then(Commands.literal("light").executes(context -> {
             ServerPlayer player = context.getSource().getPlayerOrException();
             var pos = player.blockPosition();
-            var level = player.serverLevel();
+            var level = player.level();
             String text = "Light at " + pos.toShortString() + ": sky " + level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos)
                     + ", block " + level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos)
                     + (CubicLevel.of(level) instanceof ServerCubeWorld cubes && !cubes.lightReady(pos) ? " (estimate, lighting)" : "");
@@ -538,7 +543,7 @@ public final class CubicEvents {
     private static boolean mayMove(CommandSourceStack source) {
         if (source.hasPermission(2)) return true;
         ServerPlayer player = source.getPlayer();
-        return player != null && source.getServer().isSingleplayerOwner(player.getGameProfile());
+        return player != null && source.getServer().isSingleplayerOwner(player.nameAndId());
     }
 
     private static int enter(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -551,7 +556,7 @@ public final class CubicEvents {
         // Any player may run this. The landing search reads ground kilometres out, from the network where it is new,
         // and the cubes there may be new: the search runs on the IO pool and the player lands as a trip, once the
         // workers have the cubes, so neither holds the server thread.
-        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(level.random.nextLong());
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(level.getRandom().nextLong());
         source.sendSuccess(() -> Component.literal("Finding ground in the cubic world...").withStyle(ChatFormatting.GRAY), false);
         landWhenFound(source, player, cubes, beginTrip(player), Double.NaN, Double.NaN, () -> scatter(cubes, landing(cubes, null), random), null, null, stand -> {
             tellPlace(source, cubes, BlockPos.containing(stand));
@@ -587,9 +592,9 @@ public final class CubicEvents {
         if (!(CubicLevel.of(player.level()) instanceof ServerCubeWorld cubes)) { source.sendFailure(Component.literal("Not in the cubic world.")); return 0; }
         var from = player.blockPosition();
         source.sendSuccess(() -> Component.literal("Looking for " + structure + "...").withStyle(ChatFormatting.GRAY), false);
-        var wanted = source.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(structure);
+        var wanted = source.getServer().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(structure).orElse(null);
         if (wanted == null) { source.sendFailure(Component.literal("No structure " + structure)); return 0; }
-        java.util.concurrent.CompletableFuture.supplyAsync(() -> cubes.generator().locate(s -> s == wanted, from.getX(), from.getZ(), 100), net.minecraft.Util.backgroundExecutor())
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> cubes.generator().locate(s -> s == wanted.value(), from.getX(), from.getZ(), 100), net.minecraft.util.Util.backgroundExecutor())
                 .thenAcceptAsync(found -> {
                     if (found == null) source.sendFailure(Component.literal("No " + structure + " within 1600 blocks."));
                     else source.sendSuccess(() -> Component.literal(structure + " at " + found.toShortString() + ", "
@@ -739,7 +744,7 @@ public final class CubicEvents {
     /** Test helper: stand next to the nearest loaded block of a kind, facing it. */
     private static int approach(CommandSourceStack source, net.minecraft.resources.Identifier id) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id);
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id).orElse(null);
         if (!(CubicLevel.of(player.level()) instanceof ServerCubeWorld cubes)) { source.sendFailure(Component.literal("Not in the cubic world.")); return 0; }
         net.minecraft.core.BlockPos origin = player.blockPosition(), best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -758,7 +763,8 @@ public final class CubicEvents {
         double dx = best.getX() - stand.getX(), dz = best.getZ() - stand.getZ(), dy = best.getY() + 0.5 - (stand.getY() + 1.62);
         float yaw = (float) (Math.toDegrees(Math.atan2(-dx, dz)));
         float pitch = (float) (-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
-        player.teleportTo(player.serverLevel(), stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, yaw, pitch);
+        player.teleport(new TeleportTransition(player.level(), new Vec3(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5),
+              Vec3.ZERO, yaw, pitch, TeleportTransition.DO_NOTHING));
         net.minecraft.core.BlockPos target = best;
         source.sendSuccess(() -> Component.literal(id + " at " + target.toShortString()), false);
         return 1;

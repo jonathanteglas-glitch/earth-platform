@@ -1,8 +1,7 @@
 package io.earthplatform.minecraft.cubic.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
@@ -245,12 +244,12 @@ final class FarWaterBuffers {
 
         /** Points the array's attributes at the vertex buffer, as CubeBuffer sets up its own. */
         private void point() {
-            BufferUploader.invalidate();
+            
             GlStateManager._glBindVertexArray(array);
             GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, vertices);
             format.setupBufferState();
             GlStateManager._glBindVertexArray(0);
-            BufferUploader.invalidate();
+            
         }
 
         void write(ByteBuffer data, int first, boolean mapped) {
@@ -270,7 +269,7 @@ final class FarWaterBuffers {
                 CubeBuffer.QuadIndices.ensure(indexCount);
                 indexBuffer = CubeBuffer.QuadIndices.name;
                 GlStateManager._glBindVertexArray(0);
-                BufferUploader.invalidate();
+                
             }
             return new Mesh(this, range, indexCount);
         }

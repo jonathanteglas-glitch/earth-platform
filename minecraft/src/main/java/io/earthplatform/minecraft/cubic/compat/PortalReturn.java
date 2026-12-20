@@ -7,7 +7,6 @@ import io.earthplatform.minecraft.platform.Platform;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -35,11 +34,11 @@ public final class PortalReturn {
      */
     public static boolean fallFromAether(Entity entity, ResourceKey<Level> dimension) {
         if (!(entity.level() instanceof ServerLevel level) || dimension != Level.OVERWORLD
-                || !level.dimension().location().equals(AETHER) || !Platform.INSTANCE.persistentData(entity).contains(AETHER_RETURN)) return false;
+                || !level.dimension().identifier().equals(AETHER) || !Platform.INSTANCE.persistentData(entity).contains(AETHER_RETURN)) return false;
         level.getServer().execute(() -> {
             if (entity.isRemoved() || entity.level() != level) return;
             TeleportTransition back = back(AETHER_RETURN, level, entity);
-            if (back != null) entity.changeDimension(back);
+            if (back != null) entity.teleport(back);
         });
         return true;
     }
@@ -47,7 +46,11 @@ public final class PortalReturn {
     /** Call when an entity uses a portal in {@code level}; remembers it if that is the Earth world. */
     public static boolean rememberIfEarth(String key, ServerLevel level, Entity entity, BlockPos portal) {
         if (!Cubic.isCubic(level.dimension())) return false;
-        Platform.INSTANCE.persistentData(entity).put(key, NbtUtils.writeBlockPos(portal));
+        CompoundTag saved = new CompoundTag();
+        saved.putInt("x", portal.getX());
+        saved.putInt("y", portal.getY());
+        saved.putInt("z", portal.getZ());
+        Platform.INSTANCE.persistentData(entity).put(key, saved);
         return true;
     }
 
@@ -57,7 +60,9 @@ public final class PortalReturn {
         CompoundTag data = Platform.INSTANCE.persistentData(entity);
         if (!data.contains(key)) return null;
         ServerLevel earth = level.getServer().getLevel(Cubic.LEVEL);
-        BlockPos portal = NbtUtils.readBlockPos(data, key).orElse(null);
+        CompoundTag saved = data.getCompoundOrEmpty(key);
+        BlockPos portal = saved.contains("x") && saved.contains("y") && saved.contains("z")
+                ? new BlockPos(saved.getIntOr("x", 0), saved.getIntOr("y", 0), saved.getIntOr("z", 0)) : null;
         data.remove(key);
         if (earth == null || portal == null || !(CubicLevel.of(earth) instanceof ServerCubeWorld cubes)) return null;
         cubes.loadAround(portal);

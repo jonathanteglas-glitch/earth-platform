@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.ChunkSkyLightSources;
 import net.minecraft.world.level.lighting.LevelLightEngine;
@@ -99,7 +100,7 @@ public final class AxiomCubes {
         LAST_EMPTY_WORLD.set(cubes);
         Level level = ((LevelChunk) chunk).getLevel();
         return EMPTY.computeIfAbsent(level, l -> {
-            LevelChunkSection empty = new LevelChunkSection(l.registryAccess().registryOrThrow(Registries.BIOME));
+            LevelChunkSection empty = new LevelChunkSection(PalettedContainerFactory.create(l.registryAccess()));
             EMPTIES.add(empty);
             return empty;
         });
@@ -129,7 +130,7 @@ public final class AxiomCubes {
         Map<CubeWorld, Set<Cube>> due = new IdentityHashMap<>();
         synchronized (WRITTEN) {
             WRITTEN.entrySet().removeIf(entry -> {
-                if (entry.getKey().level().isClientSide != client) return false;
+                if (entry.getKey().level().isClientSide() != client) return false;
                 due.put(entry.getKey(), entry.getValue());
                 return true;
             });

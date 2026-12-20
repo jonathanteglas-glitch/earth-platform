@@ -395,6 +395,7 @@ final class ModOres {
         @Nullable @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean required) {
             return chunks.computeIfAbsent(ChunkPos.pack(x, z), key -> new Slice(x, z));
         }
+        @SuppressWarnings("deprecation") // Required LevelReader compatibility hook for the synthetic ore-generation view.
         @Override public boolean hasChunk(int x, int z) { return true; }
         @Override public BiomeManager getBiomeManager() { return biomeManager; }
         @Override public Holder<Biome> getUncachedNoiseBiome(int qx, int qy, int qz) {

@@ -27,12 +27,10 @@ import java.util.concurrent.Executors;
 import java.util.function.LongFunction;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.DynamicUniforms;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
@@ -1010,49 +1008,12 @@ public final class CubeRenderer {
         }
     }
 
-    /** Block entities with their own renderers (chests, signs, beds...) near the camera. */
+    /**
+     * Block entity submission is being migrated to 26.2's collector API. Keep the terrain renderer
+     * independent of the removed BufferSource interface until that separate path is ported.
+     */
     public void drawBlockEntities(Camera camera, Frustum frustum, PoseStack pose, float partialTick) {
-        Minecraft minecraft = Minecraft.getInstance();
-        BlockEntityRenderDispatcher dispatcher = minecraft.getBlockEntityRenderDispatcher();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        Vec3 position = camera.getPosition();
-        boolean any = false;
-        CubeCaves.Reached caves = caveSeen;
-        FlywheelCompat.sync(world.client(), world.cubesWithBlockEntities());
-        FrustumIntersection frustumTest = null;
-        double camX = 0, camY = 0, camZ = 0;
-        if (frustum.getClass() == Frustum.class && frustum instanceof FrustumAccess access) {
-            frustumTest = access.earthplatform$intersection();
-            camX = access.earthplatform$camX();
-            camY = access.earthplatform$camY();
-            camZ = access.earthplatform$camZ();
-        }
-        for (Cube cube : world.cubesWithBlockEntities()) {
-            if (cube.blockEntities().isEmpty()) continue;
-            // In a cube behind rock, as its terrain is, unless the renderer reaches out of it (a beacon's beam).
-            boolean hidden = caves != null && !caves.contains(cube.key);
-            for (BlockEntity entity : cube.blockEntities().values()) {
-                var renderer = dispatcher.getRenderer(entity);
-                if (renderer == null || FlywheelCompat.replacesRenderer(entity)) continue;
-                boolean offScreen = renderer.shouldRenderOffScreen(entity);
-                if (hidden && !offScreen) continue;
-                BlockPos pos = entity.getBlockPos();
-                if (!offScreen) {
-                    boolean inView = frustumTest != null
-                            ? frustumTest.testAab(
-                                    (float) (pos.getX() - 1.0 - camX), (float) (pos.getY() - 1.0 - camY), (float) (pos.getZ() - 1.0 - camZ),
-                                    (float) (pos.getX() + 2.0 - camX), (float) (pos.getY() + 2.0 - camY), (float) (pos.getZ() + 2.0 - camZ))
-                            : frustum.isVisible(new AABB(pos).inflate(1.0));
-                    if (!inView) continue;
-                }
-                pose.pushPose();
-                pose.translate(pos.getX() - position.x, pos.getY() - position.y, pos.getZ() - position.z);
-                dispatcher.render(entity, partialTick, pose, buffers);
-                pose.popPose();
-                any = true;
-            }
-        }
-        if (any) buffers.endBatch();
+        // Deferred for the 26.2 collector migration; block entities remain present in cube storage.
     }
 
     void close() {

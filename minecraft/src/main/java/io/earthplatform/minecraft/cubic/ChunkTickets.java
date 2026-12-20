@@ -446,7 +446,7 @@ public final class ChunkTickets {
     /** The cube Y an ask is kept round, or {@link #GROUND} while its ground is unknown, which is then read. */
     private int cubeY(Ask ask) {
         if (ask.y() != GROUND) return Math.floorDiv(ask.y(), 16);
-        long column = ChunkPos.asLong(ask.chunkX(), ask.chunkZ());
+        long column = ChunkPos.pack(ask.chunkX(), ask.chunkZ());
         if (ground.containsKey(column)) return ground.get(column);
         if (asking.contains(column)) return GROUND;
         if (groundFailedAt.containsKey(column)) return GROUND; // waiting out its failure; let go of when due
@@ -568,7 +568,7 @@ public final class ChunkTickets {
     @Nullable int[] band(int chunkX, int chunkZ, int y) {
         int cubeY;
         if (y == GROUND) {
-            long column = ChunkPos.asLong(chunkX, chunkZ);
+            long column = ChunkPos.pack(chunkX, chunkZ);
             if (!ground.containsKey(column)) return null;
             cubeY = ground.get(column);
         } else cubeY = Math.floorDiv(y, 16);
@@ -592,7 +592,7 @@ public final class ChunkTickets {
         seqs = heights::nextSeq;
         if (firstLook) {
             firstLook = false;
-            LongSet forced = level.getForcedChunks();
+            LongSet forced = level.getForceLoadedChunks();
             int gone = heights.retain(forced);
             if (gone > 0) EarthPlatformMod.LOGGER.info("Earth Platform: let go of the Earth heights of {} chunks no longer forced", gone);
             LongArrayList bare = new LongArrayList();
@@ -618,9 +618,9 @@ public final class ChunkTickets {
         List<Ask> others = new ArrayList<>();
         var tickets = ((io.earthplatform.minecraft.cubic.mixin.DistanceManagerAccess) level.getChunkSource().chunkMap.getDistanceManager()).earthplatform$tickets();
         Set<Object> exits = new HashSet<>();
-        for (Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> entry : tickets.long2ObjectEntrySet()) {
-            for (Ticket<?> ticket : entry.getValue()) {
-                TicketType<?> type = ticket.getType();
+        for (Long2ObjectMap.Entry<SortedArraySet<Ticket>> entry : tickets.long2ObjectEntrySet()) {
+            for (Ticket ticket : entry.getValue()) {
+                TicketType type = ticket.getType();
                 boolean portal = type == TicketType.PORTAL;
                 if (!portal && !type.toString().startsWith("neoforge:")) continue;
                 long chunk = entry.getLongKey();
@@ -656,7 +656,7 @@ public final class ChunkTickets {
      */
     public static boolean force(ServerLevel level, int chunkX, int chunkZ, boolean add, CommandSourceStack source, BooleanSupplier original) {
         if (!(CubicLevel.of(level) instanceof ServerCubeWorld)) return original.getAsBoolean();
-        long chunk = ChunkPos.asLong(chunkX, chunkZ);
+        long chunk = ChunkPos.pack(chunkX, chunkZ);
         boolean changed = original.getAsBoolean();
         if (!add) return changed;
         ForcedHeights heights = ForcedHeights.of(level);
@@ -708,8 +708,8 @@ public final class ChunkTickets {
     /** After {@code /forceload query} of a forced chunk in a cubic level: the heights it keeps. */
     public static void tellBand(CommandSourceStack source, ChunkPos chunk) {
         ServerLevel level = source.getLevel();
-        if (!(CubicLevel.of(level) instanceof ServerCubeWorld cubes) || !level.getForcedChunks().contains(chunk.toLong())) return;
-        List<ForcedHeights.Height> kept = ForcedHeights.of(level).of(chunk.toLong());
+        if (!(CubicLevel.of(level) instanceof ServerCubeWorld cubes) || !level.getForceLoadedChunks().contains(chunk.pack())) return;
+        List<ForcedHeights.Height> kept = ForcedHeights.of(level).of(chunk.pack());
         if (kept == null) kept = List.of(new ForcedHeights.Height(GROUND, 0));
         StringBuilder text = new StringBuilder("Earth keeps ");
         for (int i = 0; i < kept.size(); i++) {

@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -326,7 +327,6 @@ public abstract class CubeWorld {
             state.updateNeighbourShapes(level, pos, neighbourFlags, depth - 1);
             state.updateIndirectNeighbourShapes(level, pos, neighbourFlags, depth - 1);
         }
-        level.onBlockStateChange(pos, old, now);
         Platform.INSTANCE.onBlockStateChange(state, level, pos, old);
     }
 
@@ -419,7 +419,7 @@ public abstract class CubeWorld {
     /** Marks the carrier chunk at a block unsaved, if it is loaded; never loads one. */
     static void carrierChanged(@Nullable net.minecraft.world.level.chunk.ChunkSource chunks, BlockPos pos) {
         net.minecraft.world.level.chunk.ChunkAccess carrier = chunks == null ? null : chunks.getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (carrier != null) carrier.setUnsaved(true);
+        if (carrier != null) carrier.markUnsaved();
     }
 
     @SuppressWarnings("unchecked")
@@ -476,6 +476,6 @@ public abstract class CubeWorld {
         }
         @Override public boolean isRemoved() { return retired || entity.isRemoved(); }
         @Override public BlockPos getPos() { return entity.getBlockPos(); }
-        @Override public String getType() { return String.valueOf(BlockEntityType.getKey(entity.getType())); }
+        @Override public String getType() { return String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType())); }
     }
 }

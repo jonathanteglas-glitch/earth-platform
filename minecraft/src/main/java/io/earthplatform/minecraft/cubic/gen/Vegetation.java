@@ -25,7 +25,9 @@ import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.SnowyBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BambooLeaves;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -119,7 +121,7 @@ final class Vegetation {
      */
     static void bees(LevelChunkSection section, int x0, int y0, int z0, List<CompoundTag> blockEntities) {
         if (!section.maybeHas(state -> state.is(Blocks.BEE_NEST))) return;
-        String id = BlockEntityType.getKey(BlockEntityType.BEEHIVE).toString();
+        String id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(BuiltInRegistries.BLOCK_ENTITY_TYPE.get(Identifier.withDefaultNamespace("beehive")).orElseThrow().value()).toString();
         for (int i = 0; i < 4096; i++) {
             int lx = i & 15, lz = i >> 4 & 15, ly = i >> 8;
             if (!section.getBlockState(lx, ly, lz).is(Blocks.BEE_NEST)) continue;
@@ -164,7 +166,7 @@ final class Vegetation {
                 stalk = CACTUS;
                 stalkHeight = 1 + (int) Math.floorMod(r >>> 20, 3);
             }
-        } else if ((top == COARSE_DIRT || s.scrub() || top.is(Blocks.PACKED_MUD) || top.is(Blocks.LIGHT_GRAY_TERRACOTTA)) && ModdedBiomes.isArid(biome)) {
+        } else if ((top == COARSE_DIRT || s.scrub() || top.is(Blocks.PACKED_MUD) || top.is(Blocks.DYED_TERRACOTTA.lightGray())) && ModdedBiomes.isArid(biome)) {
             // Dry scrub on bare dirt: sagebrush and saltbush stand-ins, with a few tufts of grass.
             if (roll < s.grass() / 5) plant = state(Blocks.DEAD_BUSH);
             else if (roll < s.grass() / 3 && (top == COARSE_DIRT || s.scrub())) plant = state(Blocks.SHORT_GRASS);
@@ -228,8 +230,8 @@ final class Vegetation {
     /** The flower a biome grows here; each kind grows in patches a few blocks across. */
     private BlockState flower(Holder<Biome> biome, int x, int z, long r) {
         if (ModdedBiomes.isWetland(biome) && !biome.is(Biomes.MANGROVE_SWAMP)) return state(Blocks.BLUE_ORCHID);
-        if (biome.is(Biomes.CHERRY_GROVE)) return state(Blocks.PINK_PETALS).setValue(FlowerBedBlock.HORIZONTAL_FACING, SIDES[(int) (r >>> 40 & 3)])
-                .setValue(FlowerBedBlock.FLOWER_AMOUNT, 1 + (int) (r >>> 42 & 3));
+        if (biome.is(Biomes.CHERRY_GROVE)) return state(Blocks.PINK_PETALS).setValue(FlowerBedBlock.FACING, SIDES[(int) (r >>> 40 & 3)])
+                .setValue(FlowerBedBlock.AMOUNT, 1 + (int) (r >>> 42 & 3));
         long patch = gen.mix(x >> 3, 0x464C4F57L, z >> 3);
         if (biome.is(Biomes.SUNFLOWER_PLAINS) && Math.floorMod(patch, 10) < 6) return state(Blocks.SUNFLOWER);
         BlockState[] kinds;

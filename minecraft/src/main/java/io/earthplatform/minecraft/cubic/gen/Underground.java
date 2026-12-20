@@ -78,9 +78,9 @@ final class Underground {
         entrance = new ImprovedNoise(own); lush = new ImprovedNoise(own); dripstone = new ImprovedNoise(own);
         deepDark = new ImprovedNoise(own);
         veinToggle = new ImprovedNoise(own); veinA = new ImprovedNoise(own); veinB = new ImprovedNoise(own);
-        lushCaves = biomes.getHolderOrThrow(Biomes.LUSH_CAVES);
-        dripstoneCaves = biomes.getHolderOrThrow(Biomes.DRIPSTONE_CAVES);
-        deepDarkCaves = biomes.getHolderOrThrow(Biomes.DEEP_DARK);
+        lushCaves = biomes.get(Biomes.LUSH_CAVES).orElseThrow();
+        dripstoneCaves = biomes.get(Biomes.DRIPSTONE_CAVES).orElseThrow();
+        deepDarkCaves = biomes.get(Biomes.DEEP_DARK).orElseThrow();
         structures = new Structures(this, seed);
         modOres = new ModOres(terrain, this, seed, biomes);
         vanillaCaves = new VanillaCaves(seed);

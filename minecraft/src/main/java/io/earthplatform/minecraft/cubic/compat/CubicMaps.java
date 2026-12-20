@@ -236,7 +236,7 @@ public final class CubicMaps {
                 sections[y - from] = new LevelChunkSection(cube.section.getStates().copy(), cube.section.getBiomes());
                 any = true;
             } else {
-                if (empty == null) empty = new LevelChunkSection(biomes);
+                if (empty == null) empty = new LevelChunkSection(net.minecraft.world.level.chunk.PalettedContainerFactory.create(world.client().registryAccess()));
                 sections[y - from] = empty;
             }
         }

@@ -1,25 +1,26 @@
 package io.earthplatform.minecraft.cubic.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.earthplatform.minecraft.cubic.CubeWorld;
 import io.earthplatform.minecraft.cubic.CubicLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BigDripleafBlock;
+import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** A big dripleaf grows taller at any cubic height. In 26.2 the bounds check lives in canGrowInto. */
+/** A big dripleaf grows taller at any cubic height, but never outside the actual cubic world range. */
 @Mixin(BigDripleafBlock.class)
 abstract class CubicDripleafMixin {
-    @WrapOperation(method = "canGrowInto(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z",
-            at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/LevelHeightAccessor;isOutsideBuildHeight(Lnet/minecraft/core/BlockPos;)Z"))
-    private static boolean earthplatform$cubicRange(LevelReader level, BlockPos pos, Operation<Boolean> original) {
-        return level instanceof Level live && CubicLevel.of(live) != null
-                ? pos.getY() < CubeWorld.MIN_Y || pos.getY() > CubeWorld.MAX_Y
-                : original.call(level, pos);
+    @Inject(method = "canGrowInto(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z",
+            at = @At("HEAD"), cancellable = true)
+    private static void earthplatform$cubicRange(LevelReader level, BlockPos pos,
+                                                  CallbackInfoReturnable<Boolean> result) {
+        if (level instanceof Level live && CubicLevel.of(live) != null
+                && (pos.getY() < CubeWorld.MIN_Y || pos.getY() > CubeWorld.MAX_Y)) {
+            result.setReturnValue(false);
+        }
     }
 }

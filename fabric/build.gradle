@@ -118,7 +118,13 @@ tasks.register('verifyItemFramePlacementTarget') {
                 }
                 println 'Verified: ItemFrameItem.mayPlace invokes Level.isInsideBuildHeight(BlockPos).'
             }
-            if (className.endsWith('Boat')) {
+            if (className.endsWith('.Boat')) {
+                if (!output.contains('extends net.minecraft.world.entity.vehicle.boat.AbstractBoat')) {
+                    throw new GradleException('Minecraft 26.2 Boat no longer extends AbstractBoat; update CubicBoatMixin against the new class hierarchy.')
+                }
+                println 'Verified: Boat extends AbstractBoat.'
+            }
+            if (className.endsWith('.AbstractBoat')) {
                 if (!output.contains('private float deltaRotation;') || !output.contains('floatBoat();')) {
                     throw new GradleException('Minecraft 26.2 AbstractBoat no longer owns deltaRotation and floatBoat(); update CubicBoatMixin against the new bytecode.')
                 }

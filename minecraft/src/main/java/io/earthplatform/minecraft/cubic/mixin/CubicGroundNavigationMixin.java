@@ -37,9 +37,9 @@ abstract class CubicGroundNavigationMixin extends PathNavigation {
             BlockPos below = target.below();
             for (int i = 0; i < REACH && cubes.isLoaded(below) && cubes.getBlockState(below).isAir(); i++) below = below.below();
             if (cubes.isLoaded(below) && !cubes.getBlockState(below).isAir()) target = below.above();
-        } else if (!cubes.getBlockState(target).getCollisionShape(cubes, target).isEmpty()) {
+        } else if (!cubes.getBlockState(target).getCollisionShape(level, target).isEmpty()) {
             BlockPos above = target.above();
-            for (int i = 0; i < REACH && cubes.isLoaded(above) && !cubes.getBlockState(above).getCollisionShape(cubes, above).isEmpty(); i++) above = above.above();
+            for (int i = 0; i < REACH && cubes.isLoaded(above) && !cubes.getBlockState(above).getCollisionShape(level, above).isEmpty(); i++) above = above.above();
             target = above;
         }
         result.setReturnValue(super.createPath(target, accuracy));

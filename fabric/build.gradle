@@ -102,10 +102,15 @@ tasks.register('inspectItemFrameBytecode') {
         def classpath = sourceSets.main.compileClasspath.asPath
         def javap = new File(System.getProperty('java.home'), 'bin/javap')
         ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.item.HangingEntityItem'].each { className ->
-            println "\\n===== Minecraft 26.2 bytecode: ${className} ====="
-            exec {
-                commandLine javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className
-            }
+            println "\n===== Minecraft 26.2 bytecode: ${className} ====="
+            def process = new ProcessBuilder(
+                    javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
+                    .redirectErrorStream(true)
+                    .start()
+            def output = process.inputStream.getText('UTF-8')
+            print output
+            int status = process.waitFor()
+            if (status != 0) throw new GradleException("javap failed for ${className} (exit ${status})")
         }
     }
 }

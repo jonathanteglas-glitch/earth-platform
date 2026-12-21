@@ -23,9 +23,11 @@ abstract class CubicFreezeMixin {
         return CubicWeather.warmEnoughToRain(level, biome, original.call(biome, pos, seaLevel));
     }
 
-    @WrapOperation(method = "shouldSnow", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/biome/Biome;warmEnoughToRain(Lnet/minecraft/core/BlockPos;I)Z"))
-    private boolean earthplatform$snow(Biome biome, BlockPos pos, int seaLevel, Operation<Boolean> original, @Local(argsOnly = true) LevelReader level) {
-        return CubicWeather.warmEnoughToRain(level, biome, original.call(biome, pos, seaLevel));
+    @WrapOperation(method = "shouldSnow(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
+    private Biome.Precipitation earthplatform$snow(Biome biome, BlockPos pos, int seaLevel,
+                                                    Operation<Biome.Precipitation> original,
+                                                    @Local(argsOnly = true) LevelReader level) {
+        return CubicWeather.precipitation(level, biome, original.call(biome, pos, seaLevel));
     }
 }

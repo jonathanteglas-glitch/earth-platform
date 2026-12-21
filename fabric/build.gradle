@@ -101,7 +101,7 @@ tasks.register('verifyItemFramePlacementTarget') {
     doLast {
         def classpath = sourceSets.main.compileClasspath.asPath
         def javap = new File(System.getProperty('java.home'), 'bin/javap')
-        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat', 'net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect', 'net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature', 'net.minecraft.world.level.biome.Biome'].each { className ->
+        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat', 'net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect', 'net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature', 'net.minecraft.world.level.biome.Biome', 'net.minecraft.server.network.ServerGamePacketListenerImpl'].each { className ->
             def process = new ProcessBuilder(
                     javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
                     .redirectErrorStream(true)

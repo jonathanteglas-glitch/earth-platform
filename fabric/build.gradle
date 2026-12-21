@@ -86,6 +86,10 @@ dependencies {
     // Compile-only integration points for the current 26.2 Fabric rendering stack.
     compileOnly "maven.modrinth:YL57xq9U:gxZWWnKH" // Iris 1.11.4+26.2-fabric
     compileOnly "maven.modrinth:AANobbMI:ptevCkYt" // Sodium 0.9.4 for 26.2
+
+    // Exercise the real optional rendering mods in the CI client smoke test; these stay outside the published jar.
+    runtimeOnly "maven.modrinth:YL57xq9U:gxZWWnKH"
+    runtimeOnly "maven.modrinth:AANobbMI:ptevCkYt"
 }
 
 processResources {

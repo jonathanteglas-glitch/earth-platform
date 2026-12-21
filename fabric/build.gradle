@@ -101,19 +101,24 @@ tasks.register('verifyItemFramePlacementTarget') {
     doLast {
         def classpath = sourceSets.main.compileClasspath.asPath
         def javap = new File(System.getProperty('java.home'), 'bin/javap')
-        def process = new ProcessBuilder(
-                javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s',
-                'net.minecraft.world.item.ItemFrameItem')
-                .redirectErrorStream(true)
-                .start()
-        def output = process.inputStream.getText('UTF-8')
-        int status = process.waitFor()
-        if (status != 0) throw new GradleException("javap failed for ItemFrameItem (exit ${status})")
-        def expectedCall = 'Method net/minecraft/world/level/Level.isInsideBuildHeight:(Lnet/minecraft/core/BlockPos;)Z'
-        if (!output.contains(expectedCall)) {
-            throw new GradleException('Minecraft 26.2 ItemFrameItem.mayPlace no longer calls Level.isInsideBuildHeight(BlockPos); update CubicItemFrameMixin against the new bytecode.')
+        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat'].each { className ->
+            def process = new ProcessBuilder(
+                    javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
+                    .redirectErrorStream(true)
+                    .start()
+            def output = process.inputStream.getText('UTF-8')
+            print "\\n===== Minecraft 26.2 bytecode: ${className} =====\\n"
+            print output
+            int status = process.waitFor()
+            if (status != 0) throw new GradleException("javap failed for ${className} (exit ${status})")
+            if (className.endsWith('ItemFrameItem')) {
+                def expectedCall = 'Method net/minecraft/world/level/Level.isInsideBuildHeight:(Lnet/minecraft/core/BlockPos;)Z'
+                if (!output.contains(expectedCall)) {
+                    throw new GradleException('Minecraft 26.2 ItemFrameItem.mayPlace no longer calls Level.isInsideBuildHeight(BlockPos); update CubicItemFrameMixin against the new bytecode.')
+                }
+                println 'Verified: ItemFrameItem.mayPlace invokes Level.isInsideBuildHeight(BlockPos).'
+            }
         }
-        println 'Verified: ItemFrameItem.mayPlace invokes Level.isInsideBuildHeight(BlockPos).'
     }
 }
 

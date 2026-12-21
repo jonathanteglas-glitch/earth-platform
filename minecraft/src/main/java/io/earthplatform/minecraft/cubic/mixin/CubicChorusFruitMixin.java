@@ -21,7 +21,7 @@ abstract class CubicChorusFruitMixin {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }
 
-    @WrapOperation(method = "finishUsingItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getLogicalHeight()I"))
+    @WrapOperation(method = "apply", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getLogicalHeight()I"))
     private int earthplatform$cubicHeight(ServerLevel level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y - CubeWorld.MIN_Y + 1 : original.call(level);
     }

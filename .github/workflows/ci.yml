@@ -139,7 +139,7 @@ jobs:
           assert '${' not in json.dumps(metadata), 'unexpanded placeholder'
           PY
 
-      - name: Verify Minecraft 26.2 item-frame placement target
+      - name: Verify Minecraft 26.2 item-frame and boat bytecode
         working-directory: fabric
         run: gradle --no-daemon --console=plain verifyItemFramePlacementTarget
 

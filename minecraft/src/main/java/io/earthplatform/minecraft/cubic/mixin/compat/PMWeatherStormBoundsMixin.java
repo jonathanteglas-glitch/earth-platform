@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 }, remap = false)
 abstract class PMWeatherStormBoundsMixin {
     @WrapOperation(method = "move", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private int earthplatform$cubicSteeringMaxY(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }

@@ -20,7 +20,7 @@ abstract class CubicJetDistanceRangeMixin {
     @Inject(method = "inEntityTickingRange(J)Z", at = @At("HEAD"), cancellable = true)
     private void earthplatform$allowFastRider(long chunk, CallbackInfoReturnable<Boolean> result) {
         Entity entity = CubicJetTickContext.current();
-        if (entity == null || entity.chunkPosition().toLong() != chunk) return;
+        if (entity == null || entity.chunkPosition().pack() != chunk) return;
 
         if (entity instanceof ServerPlayer player && JetStream.aboveTerrain(player)
                 || OceanCurrent.carried(entity)) {

@@ -151,6 +151,13 @@ tasks.register('verifyItemFramePlacementTarget') {
                 }
                 println 'Verified: Biome.shouldSnow uses getPrecipitationAt(BlockPos, int).'
             }
+            if (className.endsWith('.ServerGamePacketListenerImpl')) {
+                if (!output.contains('handlePlayerAction(') || !output.contains('handleUseItemOn(')
+                        || !output.contains('Method net/minecraft/server/level/ServerLevel.getMaxY:()I')) {
+                    throw new GradleException('Minecraft 26.2 player action handlers no longer call ServerLevel#getMaxY; update CubicBuildHeightMixin against the new bytecode.')
+                }
+                println 'Verified: player action handlers query ServerLevel#getMaxY.'
+            }
         }
     }
 }

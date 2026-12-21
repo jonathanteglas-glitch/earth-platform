@@ -6,7 +6,6 @@ import com.llamalad7.mixinextras.sugar.Local;
 import io.earthplatform.minecraft.cubic.CubeWorld;
 import io.earthplatform.minecraft.cubic.CubicLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelHeightAccessor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -20,12 +19,11 @@ abstract class CubicTeleportMixin {
     private static final int REACH = 384;
 
     @WrapOperation(method = "randomTeleport", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/LevelHeightAccessor;getMinY()I"))
-    private int earthplatform$cubicBottom(LevelHeightAccessor heightAccessor, Operation<Integer> original,
+            target = "Lnet/minecraft/world/level/Level;getMinY()I"))
+    private int earthplatform$cubicBottom(Level level, Operation<Integer> original,
                                           @Local(argsOnly = true, ordinal = 1) double y) {
-        Level level = (Level) heightAccessor;
-        return CubicLevel.of(level) != null
+                return CubicLevel.of(level) != null
                 ? Math.max(CubeWorld.MIN_Y, (int) Math.floor(y) - REACH)
-                : original.call(heightAccessor);
+                : original.call(level);
     }
 }

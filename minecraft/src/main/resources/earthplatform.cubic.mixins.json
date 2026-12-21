@@ -49,6 +49,7 @@
     "CubicJetMoveCheckMixin",
     "CubicJetTicketMixin",
     "CubicJetTickMixin",
+    "CubicJetDistanceRangeMixin",
     "CubicJetRocketMixin",
     "CubicBoatMixin",
     "CubicCurrentMoveMixin",

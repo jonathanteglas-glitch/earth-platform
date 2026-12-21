@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.At;
 /** A mushroom grows into a huge mushroom at any cubic height. */
 @Mixin(AbstractHugeMushroomFeature.class)
 abstract class CubicMushroomGrowthMixin {
-    @WrapOperation(method = "isValidPosition", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;getMinBuildHeight()I"))
+    @WrapOperation(method = "isValidPosition", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;getMinY()I"))
     private int earthplatform$cubicBottom(LevelAccessor level, Operation<Integer> original) {
         return level instanceof Level live && CubicLevel.of(live) != null ? CubeWorld.MIN_Y : original.call(level);
     }
 
-    @WrapOperation(method = "isValidPosition", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;getMaxBuildHeight()I"))
+    @WrapOperation(method = "isValidPosition", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;getMaxY()I"))
     private int earthplatform$cubicTop(LevelAccessor level, Operation<Integer> original) {
         return level instanceof Level live && CubicLevel.of(live) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }

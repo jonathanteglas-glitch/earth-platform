@@ -36,25 +36,25 @@ import org.spongepowered.asm.mixin.injection.At;
         "com.cobblemon.mod.common.block.RestorationTankBlock"}, remap = false)
 abstract class CobblemonSpawningMixin {
     @WrapOperation(method = "generate", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMinY()I"))
     private int earthplatform$zoneBottom(ServerLevel level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }
 
     @WrapOperation(method = {"generate", "skySpaceAbove"}, require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMaxY()I"))
     private int earthplatform$zoneTop(ServerLevel level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }
 
     @WrapOperation(method = {"createPath", "tryFindFirstGroundNodeBelow", "tryFindFirstNonWaterBelow"}, require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$bottom(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }
 
     @WrapOperation(method = "createPath", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private int earthplatform$top(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }

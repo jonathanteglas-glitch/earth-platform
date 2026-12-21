@@ -16,15 +16,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Forced chunks in the Earth are saved whatever came after them; a forced chunk gets its Earth heights
  * and place in the queue, and an unforced one forgets them, however it was forced or unforced
- * ({@code /forceload}, {@code remove all}, a mod). Vanilla's
- * {@code setChunkForced} sets the saved flag to whether the call changed anything, so forcing a chunk
- * already forced (for a second height) cleared the flag the first force set, and a restart lost it.
+ * ({@code /forceload}, {@code remove all}, a mod). Vanilla's saved-ticket update may report no change
+ * when a second height is registered for an already-forced chunk; in a cubic level that must not clear
+ * a dirty flag from an earlier unsaved change.
  */
 @Mixin(ServerLevel.class)
 abstract class CubicForcedChunksMixin {
-    @WrapOperation(method = "setChunkForced", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/TicketStorage;setDirty(Z)V"))
-    private void earthplatform$keepSaved(TicketStorage data, boolean changed, Operation<Void> original) {
-        original.call(data, ChunkTickets.forcedDirty(changed, data.isDirty(), CubicLevel.of((ServerLevel) (Object) this) != null));
+    @WrapOperation(method = "setChunkForced",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/world/level/TicketStorage;updateChunkForced(Lnet/minecraft/world/level/ChunkPos;Z)Z"))
+    private boolean earthplatform$keepSaved(TicketStorage data, ChunkPos pos, boolean forced,
+                                             Operation<Boolean> original) {
+        boolean wasDirty = data.isDirty();
+        boolean changed = original.call(data, pos, forced);
+        if (CubicLevel.of((ServerLevel) (Object) this) != null) {
+            data.setDirty(ChunkTickets.forcedDirty(changed, wasDirty, true));
+        }
+        return changed;
     }
 
     /** A chunk forced gets its place in the queue and its ground band (a height replaces it after); one unforced forgets them. */

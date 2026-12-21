@@ -70,7 +70,7 @@ abstract class MekanismMinerRegionCacheMixin {
         if (earthplatform$cubes != null) result.setReturnValue(null);
     }
 
-    @Inject(method = "getMinBuildHeight", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "getMinY", at = @At("HEAD"), cancellable = true, require = 0)
     private void earthplatform$bottom(CallbackInfoReturnable<Integer> result) {
         if (earthplatform$cubes != null) result.setReturnValue(CubeWorld.MIN_Y);
     }

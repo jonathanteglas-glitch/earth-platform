@@ -2,6 +2,7 @@ package io.earthplatform.minecraft.cubic.mixin;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import io.earthplatform.minecraft.cubic.CubicDestroyProgressAccess;
 import java.util.SortedSet;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;

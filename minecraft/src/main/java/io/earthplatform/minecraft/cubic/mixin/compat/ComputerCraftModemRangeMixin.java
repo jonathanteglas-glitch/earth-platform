@@ -29,7 +29,7 @@ abstract class ComputerCraftModemRangeMixin {
      * higher, which makes the range come out at exactly the high-altitude range.
      */
     @WrapOperation(method = "getRange", require = 0,
-            at = @At(value = "INVOKE", remap = true, target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", remap = true, target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private int earthplatform$top(Level level, Operation<Integer> original, @Local Vec3 position) {
         if (CubicLevel.at(level, (int) Math.floor(position.x), (int) Math.floor(position.z)) == null) return original.call(level);
         return Math.max(OVERWORLD_TOP, (int) Math.ceil(position.y) + 1);

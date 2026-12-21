@@ -137,10 +137,12 @@ tasks.register('verifyItemFramePlacementTarget') {
                 println 'Verified: TeleportRandomlyConsumeEffect exposes apply().'
             }
             if (className.endsWith('.AbstractHugeMushroomFeature')) {
-                if (!output.contains('isValidPosition(')) {
-                    throw new GradleException('Minecraft 26.2 AbstractHugeMushroomFeature no longer exposes isValidPosition(); update CubicMushroomGrowthMixin against the new bytecode.')
+                if (!output.contains('isValidPosition(')
+                        || !output.contains('InterfaceMethod net/minecraft/world/level/WorldGenLevel.getMinY:()I')
+                        || !output.contains('InterfaceMethod net/minecraft/world/level/WorldGenLevel.getMaxY:()I')) {
+                    throw new GradleException('Minecraft 26.2 AbstractHugeMushroomFeature no longer calls WorldGenLevel#getMinY/getMaxY in isValidPosition(); update CubicMushroomGrowthMixin against the new bytecode.')
                 }
-                println 'Verified: AbstractHugeMushroomFeature exposes isValidPosition().'
+                println 'Verified: mushroom isValidPosition uses WorldGenLevel#getMinY and getMaxY.'
             }
         }
     }

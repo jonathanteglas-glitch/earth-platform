@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * Immersive Vehicles (MTS) derives atmospheric density from {@code Level.getHeight()} and scans
- * downward for ground height until {@code Level.getMinBuildHeight()}. Against the cubic carrier's
+ * downward for ground height until {@code Level.getMinY()}. Against the cubic carrier's
  * 0..16 range, air density collapsed to near-zero above sea level and ground scans stopped at Y 0.
  */
 @Pseudo
@@ -26,7 +26,7 @@ abstract class ImmersiveVehiclesWorldMixin {
     }
 
     @WrapOperation(method = "getHeight(Lminecrafttransportsimulator/baseclasses/Point3D;)D", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$groundScanBottom(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }

@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "dev.ryanhcode.sable.mixinhelpers.entity.sublevels_block_sky.SubLevelsBlockSkyMixinHelper", remap = false)
 abstract class SableSkyReachMixin {
     @WrapOperation(method = "checkSkyWithSublevels", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private static int earthplatform$skyReach(Level level, Operation<Integer> original, Level self, BlockPos pos) {
         return Cubic.isCubic(level.dimension()) ? Math.min(CubeWorld.MAX_Y + 1, pos.getY() + 384) : original.call(level);
     }

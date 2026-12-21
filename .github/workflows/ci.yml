@@ -139,9 +139,9 @@ jobs:
           assert '${' not in json.dumps(metadata), 'unexpanded placeholder'
           PY
 
-      - name: Inspect exact Minecraft 26.2 hanging-item bytecode
+      - name: Verify Minecraft 26.2 item-frame placement target
         working-directory: fabric
-        run: gradle --no-daemon --console=plain inspectItemFrameBytecode
+        run: gradle --no-daemon --console=plain verifyItemFramePlacementTarget
 
       # Run the actual 26.2 client under a virtual display. Iris and Sodium are on the dev runtime
       # classpath above, so this catches required Mixin target/injection failures that javac cannot.

@@ -101,7 +101,7 @@ tasks.register('verifyItemFramePlacementTarget') {
     doLast {
         def classpath = sourceSets.main.compileClasspath.asPath
         def javap = new File(System.getProperty('java.home'), 'bin/javap')
-        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat'].each { className ->
+        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat'].each { className ->
             def process = new ProcessBuilder(
                     javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
                     .redirectErrorStream(true)
@@ -117,6 +117,12 @@ tasks.register('verifyItemFramePlacementTarget') {
                     throw new GradleException('Minecraft 26.2 ItemFrameItem.mayPlace no longer calls Level.isInsideBuildHeight(BlockPos); update CubicItemFrameMixin against the new bytecode.')
                 }
                 println 'Verified: ItemFrameItem.mayPlace invokes Level.isInsideBuildHeight(BlockPos).'
+            }
+            if (className.endsWith('Boat')) {
+                if (!output.contains('private float deltaRotation;') || !output.contains('floatBoat();')) {
+                    throw new GradleException('Minecraft 26.2 AbstractBoat no longer owns deltaRotation and floatBoat(); update CubicBoatMixin against the new bytecode.')
+                }
+                println 'Verified: AbstractBoat owns deltaRotation and floatBoat().'
             }
         }
     }

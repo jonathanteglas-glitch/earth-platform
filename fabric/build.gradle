@@ -101,7 +101,7 @@ tasks.register('verifyItemFramePlacementTarget') {
     doLast {
         def classpath = sourceSets.main.compileClasspath.asPath
         def javap = new File(System.getProperty('java.home'), 'bin/javap')
-        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat', 'net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect'].each { className ->
+        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat', 'net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect', 'net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature'].each { className ->
             def process = new ProcessBuilder(
                     javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
                     .redirectErrorStream(true)
@@ -135,6 +135,12 @@ tasks.register('verifyItemFramePlacementTarget') {
                     throw new GradleException('Minecraft 26.2 TeleportRandomlyConsumeEffect no longer exposes apply(); update CubicChorusFruitMixin against the new bytecode.')
                 }
                 println 'Verified: TeleportRandomlyConsumeEffect exposes apply().'
+            }
+            if (className.endsWith('.AbstractHugeMushroomFeature')) {
+                if (!output.contains('isValidPosition(')) {
+                    throw new GradleException('Minecraft 26.2 AbstractHugeMushroomFeature no longer exposes isValidPosition(); update CubicMushroomGrowthMixin against the new bytecode.')
+                }
+                println 'Verified: AbstractHugeMushroomFeature exposes isValidPosition().'
             }
         }
     }

@@ -144,6 +144,13 @@ tasks.register('verifyItemFramePlacementTarget') {
                 }
                 println 'Verified: mushroom isValidPosition uses WorldGenLevel#getMinY and getMaxY.'
             }
+            if (className.endsWith('.Biome')) {
+                if (!output.contains('shouldSnow(')
+                        || !output.contains('getPrecipitationAt:(Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/biome/Biome$Precipitation;')) {
+                    throw new GradleException('Minecraft 26.2 Biome#shouldSnow no longer calls Biome#getPrecipitationAt(BlockPos, int); update CubicFreezeMixin against the new bytecode.')
+                }
+                println 'Verified: Biome.shouldSnow uses getPrecipitationAt(BlockPos, int).'
+            }
         }
     }
 }

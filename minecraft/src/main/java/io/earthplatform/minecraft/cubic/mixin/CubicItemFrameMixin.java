@@ -15,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class CubicItemFrameMixin {
     @WrapOperation(method = "mayPlace(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/Direction;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)Z",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;isOutsideBuildHeight(Lnet/minecraft/core/BlockPos;)Z"))
+                    target = "Lnet/minecraft/world/level/Level;isInsideBuildHeight(Lnet/minecraft/core/BlockPos;)Z"))
     private boolean earthplatform$cubicRange(Level level, BlockPos pos, Operation<Boolean> original) {
         return CubicLevel.of(level) != null
-                ? pos.getY() < CubeWorld.MIN_Y || pos.getY() > CubeWorld.MAX_Y
+                ? pos.getY() >= CubeWorld.MIN_Y && pos.getY() <= CubeWorld.MAX_Y
                 : original.call(level, pos);
     }
 }

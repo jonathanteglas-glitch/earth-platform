@@ -1,6 +1,7 @@
 package io.earthplatform.minecraft.cubic.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.earthplatform.minecraft.cubic.CubicDestroyProgressAccess;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;

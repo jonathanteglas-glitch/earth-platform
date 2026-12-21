@@ -97,21 +97,23 @@ dependencies {
  * Dump the actual Loom-mapped 26.2 bytecode for the hanging-item placement methods.
  * This is a diagnostic guard against guessing at owners and invocation descriptors.
  */
-tasks.register('inspectItemFrameBytecode') {
+tasks.register('verifyItemFramePlacementTarget') {
     doLast {
         def classpath = sourceSets.main.compileClasspath.asPath
         def javap = new File(System.getProperty('java.home'), 'bin/javap')
-        ['net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.item.HangingEntityItem'].each { className ->
-            println "\n===== Minecraft 26.2 bytecode: ${className} ====="
-            def process = new ProcessBuilder(
-                    javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
-                    .redirectErrorStream(true)
-                    .start()
-            def output = process.inputStream.getText('UTF-8')
-            print output
-            int status = process.waitFor()
-            if (status != 0) throw new GradleException("javap failed for ${className} (exit ${status})")
+        def process = new ProcessBuilder(
+                javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s',
+                'net.minecraft.world.item.ItemFrameItem')
+                .redirectErrorStream(true)
+                .start()
+        def output = process.inputStream.getText('UTF-8')
+        int status = process.waitFor()
+        if (status != 0) throw new GradleException("javap failed for ItemFrameItem (exit ${status})")
+        def expectedCall = 'Method net/minecraft/world/level/Level.isInsideBuildHeight:(Lnet/minecraft/core/BlockPos;)Z'
+        if (!output.contains(expectedCall)) {
+            throw new GradleException('Minecraft 26.2 ItemFrameItem.mayPlace no longer calls Level.isInsideBuildHeight(BlockPos); update CubicItemFrameMixin against the new bytecode.')
         }
+        println 'Verified: ItemFrameItem.mayPlace invokes Level.isInsideBuildHeight(BlockPos).'
     }
 }
 

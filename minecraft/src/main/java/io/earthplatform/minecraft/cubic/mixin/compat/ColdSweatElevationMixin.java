@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Cold Sweat's ElevationTempModifier clamps underground depth against {@code level.getMinBuildHeight()},
+ * Cold Sweat's ElevationTempModifier clamps underground depth against {@code level.getMinY()},
  * which on the 16-block carrier returns 0 and treats sub-sea-level valleys and caves as below bedrock.
  * Supply the cubic world's real floor instead.
  */
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "com.momosoftworks.coldsweat.api.temperature.modifier.ElevationTempModifier", remap = false)
 abstract class ColdSweatElevationMixin {
     @WrapOperation(method = "calculate", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$minY(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }

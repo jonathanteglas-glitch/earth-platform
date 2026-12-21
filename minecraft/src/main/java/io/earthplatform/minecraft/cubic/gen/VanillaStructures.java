@@ -102,6 +102,8 @@ import org.slf4j.Logger;
  * block entities, entities and pending ticks bucketed by cube. A cube copies its part of every
  * overlay reaching it, so cubes come out the same whichever order they generate in.
  */
+// Minecraft 26.2 still stores this field in StructurePlacement's codec; no replacement is exposed yet.
+@SuppressWarnings("deprecation")
 final class VanillaStructures {
     private static final Logger LOGGER = LogUtils.getLogger();
 

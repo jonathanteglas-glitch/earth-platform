@@ -639,7 +639,7 @@ final class Underground {
             BlockState here = section.getBlockState(lx, ly, lz);
             if (!here.isAir()) continue;
             BlockState below = section.getBlockState(lx, ly - 1, lz), above = section.getBlockState(lx, ly + 1, lz);
-            boolean floor = below.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, new BlockPos(lx, ly - 1, lz), net.minecraft.core.Direction.UP), ceiling = above.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, new BlockPos(lx, ly + 1, lz), net.minecraft.core.Direction.DOWN);
+            boolean floor = below.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, new net.minecraft.core.BlockPos(lx, ly - 1, lz), net.minecraft.core.Direction.UP), ceiling = above.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, new net.minecraft.core.BlockPos(lx, ly + 1, lz), net.minecraft.core.Direction.DOWN);
             if (!floor && !ceiling) continue;
             int roll = random.nextInt(1000);
             switch (kind) {

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Homeostatic scales altitude by {@code level.getMaxBuildHeight() / 256.0F}, which on Earth
+ * Homeostatic scales altitude by {@code level.getMaxY() / 256.0F}, which on Earth
  * Platform's 16-block carrier divides by 0.0625 (a 16x cooling multiplier) and causes instant
  * hypothermia above Y 80. In Earth worlds, supply real CHELSA air temperature (which already
  * includes elevation lapse rate) directly into Homeostatic's height-adjusted biome temperature,

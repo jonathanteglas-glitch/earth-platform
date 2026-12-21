@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** NeoForge's level save and sleep-finished events, where NeoForge fires them. */
@@ -19,10 +18,11 @@ abstract class ServerLevelHooksMixin {
     @Inject(method = "save", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;saveAll()V", shift = At.Shift.AFTER))
     private void earthplatform$savedAll(CallbackInfo info) { CubicEvents.save((ServerLevel) (Object) this); }
 
-    /** A night slept through, as NeoForge's SleepFinishedTimeEvent. */
-    @ModifyArg(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setDayTime(J)V"))
-    private long earthplatform$sleptThrough(long newTime) {
-        EarthBasics.sleptThrough((ServerLevel) (Object) this, newTime);
-        return newTime;
+    /** 26.2 advances the shared world clock via a wake-up time marker, not Level#setDayTime. */
+    @Inject(method = "wakeUpAllPlayers()V", at = @At("TAIL"))
+    private void earthplatform$sleptThrough(CallbackInfo info) {
+        ServerLevel level = (ServerLevel) (Object) this;
+        level.dimensionType().defaultClock().ifPresent(clock ->
+                EarthBasics.sleptThrough(level, level.clockManager().getTotalTicks(clock)));
     }
 }

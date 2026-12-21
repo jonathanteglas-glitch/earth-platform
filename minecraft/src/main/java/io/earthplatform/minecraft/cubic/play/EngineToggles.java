@@ -388,7 +388,7 @@ public final class EngineToggles {
         }
 
         private static void flatten(List<String> path, com.electronwill.nightconfig.core.UnmodifiableConfig config, Map<List<String>, Boolean> into) {
-            for (Map.Entry<String, Object> entry : config.entrySet()) {
+            for (var entry : config.entrySet()) {
                 List<String> at = new ArrayList<>(path);
                 at.add(entry.getKey());
                 if (entry.getValue() instanceof Boolean value) into.put(List.copyOf(at), value);

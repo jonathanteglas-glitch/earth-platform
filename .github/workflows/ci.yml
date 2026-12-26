@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - fabric-26.2
+      - fabric-26.2-consolidated-migration
   workflow_dispatch:
 
 permissions:
@@ -123,6 +124,73 @@ jobs:
       - name: Build the Fabric jar
         working-directory: fabric
         run: gradle --no-daemon --console=plain build "-PearthBuildCommit=$(git rev-parse HEAD)"
+
+      # Validate the 26.2 resource shapes before starting a real dedicated server.
+      - name: Validate Minecraft 26.2 world data
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("minecraft/src/main/resources/data/earthplatform")
+          dimension = json.loads((root / "dimension_type/cubic.json").read_text())
+          biome = json.loads((root / "worldgen/biome/glacial_lake.json").read_text())
+
+          assert dimension.get("has_ender_dragon_fight") is False
+          assert dimension.get("default_clock") == "minecraft:overworld"
+          assert "minecraft:gameplay/bed_rule" in dimension.get("attributes", {})
+          assert isinstance(biome.get("carvers"), list), "26.2 biome carvers must be a flat list"
+          assert biome["carvers"] == [
+              "minecraft:cave",
+              "minecraft:cave_extra_underground",
+              "minecraft:canyon",
+          ]
+          attrs = biome.get("attributes", {})
+          for key in (
+              "minecraft:visual/fog_color",
+              "minecraft:visual/sky_color",
+              "minecraft:visual/water_fog_color",
+              "minecraft:audio/ambient_sounds",
+          ):
+              assert key in attrs, f"Missing migrated biome attribute: {key}"
+          assert isinstance(biome.get("effects", {}).get("water_color"), str)
+          PY
+
+      # The client smoke test alone cannot catch data-registry codecs. Boot a fresh dedicated
+      # server with the Earth preset so Minecraft decodes the dimension type, biome and preset.
+      - name: Smoke-test Earth world registry loading
+        working-directory: fabric
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set +e
+          mkdir -p run-server
+          printf 'eula=true\\n' > run-server/eula.txt
+          cat > run-server/server.properties <<'PROPERTIES'
+          level-type=earthplatform:earth
+          level-name=earth-registry-smoke
+          server-ip=127.0.0.1
+          server-port=0
+          online-mode=false
+          spawn-protection=0
+          view-distance=2
+          simulation-distance=2
+          PROPERTIES
+          log="$RUNNER_TEMP/earth-platform-server.log"
+          timeout --signal=INT --kill-after=5s 90s gradle --no-daemon --console=plain runServer > "$log" 2>&1
+          status=$?
+          cat "$log"
+          if grep -E 'Registry loading errors|Failed to parse earthplatform:(cubic|glacial_lake)|No key has_ender_dragon_fight|Unbound values in registry' "$log"; then
+            echo "Minecraft 26.2 failed to decode Earth world data."
+            exit 1
+          fi
+          grep -q 'Starting Minecraft server' "$log" || { echo "Dedicated server did not start."; exit 1; }
+          grep -q 'Done (' "$log" || { echo "Dedicated server did not finish loading its world."; exit 1; }
+          if [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
+            echo "Dedicated server exited before the smoke-test timeout (exit $status)."
+            exit "$status"
+          fi
+          echo "Minecraft 26.2 loaded the Earth world registries and reached Done."
 
       # Python's parser rejects raw control characters in strings, as strict mod tooling does.
       - name: Check the packaged Fabric metadata

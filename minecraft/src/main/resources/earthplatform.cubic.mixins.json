@@ -42,7 +42,6 @@
     "CubicForceLoadMixin",
     "CubicForcedChunksMixin",
     "CubicTicketWeatherMixin",
-    "DistanceManagerAccess",
     "CubicPlayerTicketMixin",
     "CubicJetFlightMixin",
     "CubicJetMoveCheckMixin",

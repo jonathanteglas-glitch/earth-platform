@@ -625,12 +625,18 @@ public final class ChunkTickets {
                 if (!portal && !type.toString().startsWith("neoforge:")) continue;
                 long chunk = entry.getLongKey();
                 int cx = ChunkPos.getX(chunk), cz = ChunkPos.getZ(chunk);
-                Object key = ((io.earthplatform.minecraft.cubic.mixin.TicketAccess) (Object) ticket).earthplatform$key();
+                Object key = io.earthplatform.minecraft.cubic.mixin.TicketAccess.key(ticket);
                 if (portal) {
-                    if (key instanceof BlockPos at && exits.add(at.immutable()))
-                        others.add(new Ask(new Hold(Kind.PORTAL, chunk, at.immutable()), -1, cx, cz, PORTAL_REACH, at.getY(), PORTAL_V));
+                    // Minecraft 26.2 removed Ticket.key entirely. Preserve precise portal-exit heights
+                    // on 1.21.x; on 26.2 keep the carrier chunk's surface cubes resident as a fallback.
+                    Object exit = key instanceof BlockPos at ? at.immutable() : Long.valueOf(chunk);
+                    if (exits.add(exit)) {
+                        int y = key instanceof BlockPos at ? at.getY() : GROUND;
+                        others.add(new Ask(new Hold(Kind.PORTAL, chunk, exit), -1, cx, cz, PORTAL_REACH, y, PORTAL_V));
+                    }
                     continue;
                 }
+                if (key == null) continue;
                 Object owner = Platform.INSTANCE.forcedTicketOwner(key);
                 if (owner instanceof BlockPos at) {
                     others.add(new Ask(new Hold(Kind.MOD, chunk, at.immutable()), -1, cx, cz, FORCED_REACH, at.getY(), FORCED_V));

@@ -5,6 +5,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
 import net.minecraft.core.IdMap;
@@ -15,6 +16,9 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 /**
  * Shared non-mixin helpers for fast {@link PalettedContainer} deep copying with an independent
  * {@code PaletteResize} bound to the new copy (including third-party palettes such as Lithium's).
+ *
+ * <p>The constructor and palette storage changed in Minecraft 26.2. Resolve both supported layouts
+ * reflectively so this source can still be compiled by the separate legacy NeoForge 1.21.1 build.
  */
 public final class PalettedContainerDeepCopy {
     private PalettedContainerDeepCopy() {}
@@ -24,21 +28,34 @@ public final class PalettedContainerDeepCopy {
         PalettedContainer<T> earthplatform$deepCopy();
     }
 
-    /** Resolved {@link MethodHandle} accessors for {@link PalettedContainer}'s nest-private {@code Data} record and 5-arg constructor. */
+    /** Resolved accessors for the private PalettedContainer data and the active version's copy constructor. */
     public static final class Handles {
         public final MethodHandle dataGetter;
         public final MethodHandle configGetter;
         public final MethodHandle storageGetter;
         public final MethodHandle paletteGetter;
+        public final MethodHandle strategyGetter;
+        /** Null on 26.2, where the registry is no longer stored on the container. */
+        public final MethodHandle registryGetter;
+        /** Non-null on 1.21.x. */
         public final MethodHandle fiveArgCtor;
+        /** Non-null on 26.2. */
+        public final MethodHandle fourArgCtor;
+        /** Configuration.createPalette(Strategy, List), present on 26.2. */
+        public final MethodHandle paletteFactory;
 
         private Handles(MethodHandle dataGetter, MethodHandle configGetter, MethodHandle storageGetter,
-                        MethodHandle paletteGetter, MethodHandle fiveArgCtor) {
+                        MethodHandle paletteGetter, MethodHandle strategyGetter, MethodHandle registryGetter,
+                        MethodHandle fiveArgCtor, MethodHandle fourArgCtor, MethodHandle paletteFactory) {
             this.dataGetter = dataGetter;
             this.configGetter = configGetter;
             this.storageGetter = storageGetter;
             this.paletteGetter = paletteGetter;
+            this.strategyGetter = strategyGetter;
+            this.registryGetter = registryGetter;
             this.fiveArgCtor = fiveArgCtor;
+            this.fourArgCtor = fourArgCtor;
+            this.paletteFactory = paletteFactory;
         }
 
         /** Resolves all handles using a {@link MethodHandles.Lookup} created inside {@link PalettedContainer}. */
@@ -63,24 +80,45 @@ public final class PalettedContainerDeepCopy {
                     Class<?> type = field.getType();
                     if (type == BitStorage.class) storageField = field;
                     else if (type == Palette.class) paletteField = field;
-                    else if (type.isRecord() && type.getEnclosingClass() == PalettedContainer.class) configField = field;
+                    else configField = field;
                 }
                 if (storageField == null || paletteField == null || configField == null) {
                     throw new IllegalStateException("PalettedContainer$Data fields incomplete");
                 }
 
-                Constructor<?> ctor = null;
+                Field strategyField = null, registryField = null;
+                for (Field field : PalettedContainer.class.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers())) continue;
+                    if (field.getType().getName().equals("net.minecraft.world.level.chunk.Strategy")) {
+                        strategyField = field;
+                    } else if (IdMap.class.isAssignableFrom(field.getType())) {
+                        registryField = field;
+                    }
+                }
+                if (strategyField == null) throw new NoSuchFieldException("PalettedContainer.strategy field not found");
+
+                Constructor<?> legacyCtor = null, currentCtor = null;
                 for (Constructor<?> candidate : PalettedContainer.class.getDeclaredConstructors()) {
                     Class<?>[] parameters = candidate.getParameterTypes();
                     if (parameters.length == 5 && parameters[0] == IdMap.class
+                            && parameters[1] == strategyField.getType()
                             && parameters[2] == configField.getType()
                             && parameters[3] == BitStorage.class && parameters[4] == List.class) {
-                        ctor = candidate;
+                        legacyCtor = candidate;
                         break;
                     }
+                    if (parameters.length == 4 && parameters[0] == strategyField.getType()
+                            && parameters[1] == configField.getType()
+                            && parameters[2] == BitStorage.class && parameters[3] == Palette.class) {
+                        currentCtor = candidate;
+                    }
                 }
-                if (ctor == null) throw new NoSuchMethodException("PalettedContainer data constructor not found");
-                Class<?> strategyType = ctor.getParameterTypes()[1];
+                if (legacyCtor == null && currentCtor == null) {
+                    throw new NoSuchMethodException("Supported PalettedContainer copy constructor not found");
+                }
+                if (legacyCtor != null && registryField == null) {
+                    throw new NoSuchFieldException("Legacy PalettedContainer.registry field not found");
+                }
 
                 MethodHandle dataGetter = lookup.unreflectGetter(dataField)
                         .asType(MethodType.methodType(Object.class, Object.class));
@@ -90,10 +128,27 @@ public final class PalettedContainerDeepCopy {
                         .asType(MethodType.methodType(BitStorage.class, Object.class));
                 MethodHandle paletteGetter = lookup.unreflectGetter(paletteField)
                         .asType(MethodType.methodType(Palette.class, Object.class));
-                MethodHandle fiveArgCtor = lookup.unreflectConstructor(ctor)
-                        .asType(MethodType.methodType(PalettedContainer.class,
-                                IdMap.class, strategyType, Object.class, BitStorage.class, List.class));
-                return new Handles(dataGetter, configGetter, storageGetter, paletteGetter, fiveArgCtor);
+                MethodHandle strategyGetter = lookup.unreflectGetter(strategyField)
+                        .asType(MethodType.methodType(Object.class, Object.class));
+                MethodHandle registryGetter = registryField == null ? null : lookup.unreflectGetter(registryField)
+                        .asType(MethodType.methodType(Object.class, Object.class));
+
+                MethodHandle fiveArgCtor = legacyCtor == null ? null
+                        : lookup.unreflectConstructor(legacyCtor)
+                                .asType(MethodType.methodType(PalettedContainer.class,
+                                        IdMap.class, strategyField.getType(), Object.class, BitStorage.class, List.class));
+                MethodHandle fourArgCtor = null, paletteFactory = null;
+                if (currentCtor != null) {
+                    Method factory = configField.getType().getMethod(
+                            "createPalette", strategyField.getType(), List.class);
+                    fourArgCtor = lookup.unreflectConstructor(currentCtor)
+                            .asType(MethodType.methodType(PalettedContainer.class,
+                                    strategyField.getType(), Object.class, BitStorage.class, Palette.class));
+                    paletteFactory = lookup.unreflect(factory)
+                            .asType(MethodType.methodType(Palette.class, Object.class, Object.class, List.class));
+                }
+                return new Handles(dataGetter, configGetter, storageGetter, paletteGetter,
+                        strategyGetter, registryGetter, fiveArgCtor, fourArgCtor, paletteFactory);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Could not resolve PalettedContainer deep-copy handles", failure);
             }

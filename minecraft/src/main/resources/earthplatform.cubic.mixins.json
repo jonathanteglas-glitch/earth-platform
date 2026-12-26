@@ -44,7 +44,6 @@
     "CubicTicketWeatherMixin",
     "DistanceManagerAccess",
     "CubicPlayerTicketMixin",
-    "TicketAccess",
     "CubicJetFlightMixin",
     "CubicJetMoveCheckMixin",
     "CubicJetTicketMixin",

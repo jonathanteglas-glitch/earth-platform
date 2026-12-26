@@ -41,9 +41,26 @@ The Fabric jar is the same mod for the Fabric loader; worlds, settings and serve
 
 The settings screen is under Options → Video Settings → Earth Platform with Sodium, or in [Mod Menu](https://modrinth.com/mod/modmenu) if you have it. A Fabric server takes the same steps as a NeoForge one below, with the Fabric server launcher and both Fabric API and Forge Config API Port in its `mods` folder; players and the server need the same loader.
 
+## Experimental Fabric 26.2 branch
+
+The published releases, install packs and Fabric steps above are for Minecraft 1.21.1. The separate development branch [`fabric-26.2-consolidated-migration`](https://github.com/jonathanteglas-glitch/earth-platform/tree/fabric-26.2-consolidated-migration) targets Minecraft 26.2 and is not the same jar as the 1.21.1 release.
+
+Use this exact version family together:
+
+- Minecraft **26.2** and Java **25 or newer**
+- Fabric Loader **0.20.1 or newer**
+- Fabric API **0.161.2+26.2 or newer**
+- Forge Config API Port **26.2.1 or newer** (required)
+- Earth Platform **0.1.0-beta.103** from the branch's GitHub Actions artifact
+- Sodium **0.9.2+mc26.2** and Iris **1.11.4+mc26.2** (optional renderer/shader support)
+
+The artifact is available from the [branch's GitHub Actions runs](https://github.com/jonathanteglas-glitch/earth-platform/actions). Open the latest successful run for the branch and download `EarthPlatform-fabric-current-build` (the artifact name may change between workflow revisions). This is an experimental development build, not a published release. CI checks the Java build, data codecs, selected 26.2 bytecode layouts, Earth-world server startup and client startup; it does not prove every gameplay feature, optional-mod integration or shader pack is fully tested.
+
+Do not use the 1.21.1 Fabric Loader/API/Forge Config API Port, Iris 1.8.x or Sodium 0.8.x with this 26.2 build.
+
 ## Shaders (optional)
 
-Earth Platform is tested with this set. Iris must be 1.8.14 or a later 1.8 release and Sodium 0.8.12 or a later 0.8 release; the game refuses to start with an older version or a new major version of either.
+The versions in the table below apply to the published Minecraft 1.21.1 build only. Iris must be 1.8.14 or a later 1.8 release and Sodium 0.8.12 or a later 0.8 release; the 1.21.1 game refuses unsupported versions. For the experimental 26.2 branch, use the separate Iris 1.11.4+mc26.2 and Sodium 0.9.2+mc26.2 pair listed above. Shader-pack compatibility on 26.2 has not been exhaustively tested.
 
 | Project | Version | Goes in |
 | --- | --- | --- |

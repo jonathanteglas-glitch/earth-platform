@@ -156,6 +156,10 @@ jobs:
           assert isinstance(biome.get("effects", {}).get("water_color"), str)
           PY
 
+      - name: Verify Minecraft 26.2 bytecode targets
+        working-directory: fabric
+        run: gradle --no-daemon --console=plain verifyItemFramePlacementTarget
+
       # The client smoke test alone cannot catch data-registry codecs. Boot a fresh dedicated
       # server with the Earth preset so Minecraft decodes the dimension type, biome and preset.
       - name: Smoke-test Earth world registry loading
@@ -180,7 +184,7 @@ jobs:
           timeout --signal=INT --kill-after=5s 90s gradle --no-daemon --console=plain runServer > "$log" 2>&1
           status=$?
           cat "$log"
-          if grep -E 'Registry loading errors|Failed to parse earthplatform:(cubic|glacial_lake)|No key has_ender_dragon_fight|Unbound values in registry' "$log"; then
+          if grep -E 'Registry loading errors|Failed to parse earthplatform:(cubic|glacial_lake)|No key has_ender_dragon_fight|Unbound values in registry|MixinApplyError|InvalidMixinException|InjectionError|Mixin apply failed|Critical injection failure' "$log"; then
             echo "Minecraft 26.2 failed to decode Earth world data."
             exit 1
           fi
@@ -206,10 +210,6 @@ jobs:
           assert metadata['custom']['earthplatform:credits'] == source['custom']['earthplatform:credits'], 'credits changed in the jar'
           assert '${' not in json.dumps(metadata), 'unexpanded placeholder'
           PY
-
-      - name: Verify Minecraft 26.2 item-frame and boat bytecode
-        working-directory: fabric
-        run: gradle --no-daemon --console=plain verifyItemFramePlacementTarget
 
       # Run the actual 26.2 client under a virtual display. Iris and Sodium are on the dev runtime
       # classpath above, so this catches required Mixin target/injection failures that javac cannot.

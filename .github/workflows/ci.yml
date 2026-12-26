@@ -165,7 +165,7 @@ jobs:
         run: |
           set +e
           mkdir -p run-server
-          printf 'eula=true\\n' > run-server/eula.txt
+          echo 'eula=true' > run-server/eula.txt
           cat > run-server/server.properties <<'PROPERTIES'
           level-type=earthplatform:earth
           level-name=earth-registry-smoke

@@ -35,7 +35,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.SortedArraySet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -616,15 +615,18 @@ public final class ChunkTickets {
             heightsVersion = heights.version();
         }
         List<Ask> others = new ArrayList<>();
-        var tickets = ((io.earthplatform.minecraft.cubic.mixin.DistanceManagerAccess) level.getChunkSource().chunkMap.getDistanceManager()).earthplatform$tickets();
+        var distanceManager = level.getChunkSource().chunkMap.getDistanceManager();
+        Long2ObjectMap<?> tickets = io.earthplatform.minecraft.cubic.mixin.DistanceManagerAccess.earthplatform$tickets(distanceManager);
         Set<Object> exits = new HashSet<>();
-        for (Long2ObjectMap.Entry<SortedArraySet<Ticket>> entry : tickets.long2ObjectEntrySet()) {
-            for (Ticket ticket : entry.getValue()) {
+        for (Long2ObjectMap.Entry<?> entry : tickets.long2ObjectEntrySet()) {
+            long chunk = entry.getLongKey();
+            int cx = ChunkPos.getX(chunk), cz = ChunkPos.getZ(chunk);
+            if (!(entry.getValue() instanceof Iterable<?> values)) continue;
+            for (Object value : values) {
+                if (!(value instanceof Ticket ticket)) continue;
                 TicketType type = ticket.getType();
                 boolean portal = type == TicketType.PORTAL;
                 if (!portal && !type.toString().startsWith("neoforge:")) continue;
-                long chunk = entry.getLongKey();
-                int cx = ChunkPos.getX(chunk), cz = ChunkPos.getZ(chunk);
                 Object key = io.earthplatform.minecraft.cubic.mixin.TicketAccess.key(ticket);
                 if (portal) {
                     // Minecraft 26.2 removed Ticket.key entirely. Preserve precise portal-exit heights

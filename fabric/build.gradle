@@ -101,7 +101,7 @@ tasks.register('verifyItemFramePlacementTarget') {
     doLast {
         def classpath = sourceSets.main.compileClasspath.asPath
         def javap = new File(System.getProperty('java.home'), 'bin/javap')
-        ['net.minecraft.world.level.chunk.PalettedContainer', 'net.minecraft.world.level.chunk.PalettedContainer$Data', 'net.minecraft.world.level.chunk.Configuration', 'net.minecraft.client.renderer.entity.player.AvatarRenderer', 'net.minecraft.client.Camera', 'net.minecraft.client.gui.components.DebugScreenOverlay', 'net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat', 'net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect', 'net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature', 'net.minecraft.world.level.biome.Biome', 'net.minecraft.server.network.ServerGamePacketListenerImpl'].each { className ->
+        ['net.minecraft.world.level.chunk.PalettedContainer', 'net.minecraft.world.level.chunk.PalettedContainer$Data', 'net.minecraft.world.level.chunk.Configuration', 'net.minecraft.server.level.Ticket', 'net.minecraft.server.level.TicketType', 'net.minecraft.client.renderer.entity.player.AvatarRenderer', 'net.minecraft.client.Camera', 'net.minecraft.client.gui.components.DebugScreenOverlay', 'net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat', 'net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect', 'net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature', 'net.minecraft.world.level.biome.Biome', 'net.minecraft.server.network.ServerGamePacketListenerImpl'].each { className ->
             def process = new ProcessBuilder(
                     javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
                     .redirectErrorStream(true)
@@ -111,6 +111,9 @@ tasks.register('verifyItemFramePlacementTarget') {
             print output
             int status = process.waitFor()
             if (status != 0) throw new GradleException("javap failed for ${className} (exit ${status})")
+            if (className.endsWith('.Ticket')) {
+                println 'Minecraft 26.2 Ticket fields and methods inspected.'
+            }
             if (className.endsWith('.PalettedContainer')) {
                 if (!output.contains('private final net.minecraft.world.level.chunk.Strategy<T> strategy;')
                         || output.contains('private final net.minecraft.core.IdMap<T> registry;')

@@ -46,7 +46,7 @@ The starting place has not finished downloading. Check your connection; the scre
 - Give the game at least 4 GB of memory, and at least 6 GB with shaders such as Photon or higher far terrain detail. With Photon, 4 GB drops the frame rate sharply.
 - Lower **far terrain detail** in Mods → Earth Platform → Config → Graphics, or the far view slider on the pause menu (changes at once). The default is 11; 6 to 8 helps weaker GPUs.
 - Flying fast over new ground downloads and builds terrain as you go; it settles once the area is cached.
-- Sodium helps frame rate. Use 0.8.12 or a later 0.8 release, as in the [install guide](INSTALL.md#shaders-optional).
+- Sodium helps frame rate. For the published Minecraft 1.21.1 build, use 0.8.12 or a later 0.8 release. For the experimental Fabric 26.2 branch, use Sodium 0.9.2+mc26.2 and Iris 1.11.4+mc26.2 (see the [install guide](INSTALL.md#experimental-fabric-262-branch)).
 
 **Far terrain pops in or looks blocky.**
 Distant terrain is built in levels that get coarser with distance and refine as you approach. Higher far terrain detail keeps finer levels further out at the cost of memory.
@@ -63,7 +63,7 @@ Build 76 fixed this. On Fabric the horizon stayed off, because the check wanted 
 Photon v1.3b is tested in game. Complementary Reimagined r5.10, Complementary Unbound r5.10 and MakeUp Ultra Fast 9.6a are expected to work. Their far shaders passed offline checks and still need in-game confirmation. Other packs work for nearby blocks, but far terrain may look flat.
 
 **The game won't start after adding Iris or Sodium.**
-Earth Platform needs Iris 1.8.14 or a later 1.8 release and Sodium 0.8.12 or a later 0.8 release (see the [install guide](INSTALL.md#shaders-optional)). Older builds, and Iris 1.9 or Sodium 0.9, are refused at start-up so they can't break the far terrain.
+For the published Minecraft 1.21.1 build, Earth Platform needs Iris 1.8.14 or a later 1.8 release and Sodium 0.8.12 or a later 0.8 release; unsupported newer versions are refused there. The experimental Fabric 26.2 branch instead requires Iris 1.11.4+mc26.2 and Sodium 0.9.2+mc26.2. See the [version-specific install notes](INSTALL.md#experimental-fabric-262-branch).
 
 **Do I need special Photon settings on a Mac?**
 No. Use the official Photon zip at its defaults. Earth Platform adapts it for Apple's OpenGL on your own computer (in `earthplatform/photon-compat/`), leaving your zip untouched. Colored Lights, Colored Shadows and Cloud Shadows are unavailable on a Mac. See [On a Mac](INSTALL.md#on-a-mac).

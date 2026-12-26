@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Cube edits in the cubic level reach Sable's physics, which otherwise only watches chunk edits. */
 @Mixin(ServerLevel.class)
 abstract class SablePhysicsEditsMixin {
-    @Inject(method = "onBlockStateChange", at = @At("TAIL"))
+    @Inject(method = "updatePOIOnBlockStateChange", at = @At("TAIL"))
     private void earthplatform$tellSable(BlockPos pos, BlockState old, BlockState state, CallbackInfo info) {
         if (!SableCompat.LOADED || old == state) return;
         ServerLevel level = (ServerLevel) (Object) this;

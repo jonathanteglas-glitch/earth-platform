@@ -29,6 +29,8 @@
 2. Download the newest Earth Platform jar from [Releases](https://github.com/pirut/earth-platform/releases/latest) (`earthplatform-fabric-…` for Fabric) and put it in your `mods` folder. Give the game at least 4 GB of memory, or at least 6 GB with shaders such as Photon.
 3. Singleplayer → Create New World. The world type is already **Earth**; press **Customize** to choose where you start from a list of famous places, a globe, or any latitude and longitude.
 
+**Version note:** Published releases and install packs currently target Minecraft 1.21.1. The experimental Fabric 26.2 port is on [`fabric-26.2-consolidated-migration`](https://github.com/jonathanteglas-glitch/earth-platform/tree/fabric-26.2-consolidated-migration), with separate dependencies and CI builds; see the [26.2 install notes](docs/INSTALL.md#experimental-fabric-262-branch). Do not mix 1.21.1 and 26.2 mod versions.
+
 The first visit to a place downloads its terrain, so you need an internet connection. Places you have been stay on your computer (up to 8 GB by default) and work offline afterwards.
 
 More: [Install guide](docs/INSTALL.md) (shaders, Macs, servers) · [Playing on the Earth](docs/PLAYING.md) (commands and settings) · [FAQ and troubleshooting](docs/FAQ.md) · [Flying and far terrain](docs/FLIGHT-RENDERING.md) · [Changelog](CHANGELOG.md)

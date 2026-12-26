@@ -33,13 +33,13 @@ abstract class HbmNukeRaysMixin {
     @Unique @Nullable private volatile HbmCompat.Blast earthplatform$blast;
 
     @WrapOperation(method = "<init>(Lnet/minecraft/world/level/Level;IIIII)V", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$blastBottom(Level level, Operation<Integer> original, @Local(argsOnly = true, ordinal = 1) int y, @Local(argsOnly = true, ordinal = 4) int reach) {
         return CubicLevel.of(level) != null ? HbmCompat.blastBottom(y, reach) : original.call(level);
     }
 
     @WrapOperation(method = "<init>(Lnet/minecraft/world/level/Level;IIIII)V", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private int earthplatform$blastTop(Level level, Operation<Integer> original, @Local(argsOnly = true, ordinal = 1) int y, @Local(argsOnly = true, ordinal = 4) int reach) {
         return CubicLevel.of(level) != null ? HbmCompat.blastTop(y, reach) : original.call(level);
     }

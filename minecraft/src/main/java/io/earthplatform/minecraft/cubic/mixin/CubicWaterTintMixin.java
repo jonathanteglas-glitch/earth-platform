@@ -57,7 +57,7 @@ abstract class CubicWaterTintMixin {
     }
 
     // The water colour resolver lambda: NeoForge keeps its source name, Fabric's named jar its intermediary one.
-    @WrapOperation(method = {"lambda$static$1(Lnet/minecraft/world/level/biome/Biome;DD)I", "method_23790(Lnet/minecraft/world/level/biome/Biome;DD)I"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getWaterColor()I"))
+    @WrapOperation(method = {"lambda$static$1(Lnet/minecraft/world/level/biome/Biome;DD)I", "method_23790(Lnet/minecraft/world/level/biome/Biome;DD)I"}, require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getWaterColor()I"))
     private static int earthplatform$darkSea(Biome biome, Operation<Integer> original) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || CubicLevel.of(level) == null) return original.call(biome);

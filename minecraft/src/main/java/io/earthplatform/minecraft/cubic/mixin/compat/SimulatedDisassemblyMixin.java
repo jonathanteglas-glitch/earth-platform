@@ -21,13 +21,13 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "dev.simulated_team.simulated.content.blocks.physics_assembler.PhysicsAssemblerBlockEntity", remap = false)
 abstract class SimulatedDisassemblyMixin {
     @WrapOperation(method = "throwDisassemblyExceptions", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private int earthplatform$cubicTop(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }
 
     @WrapOperation(method = "throwDisassemblyExceptions", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$cubicBottom(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }

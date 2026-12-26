@@ -34,13 +34,13 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = {"com.sk89q.worldedit.neoforge.NeoForgeWorld", "com.sk89q.worldedit.neoforge.internal.NeoForgeServerLevelDelegateProxy"}, remap = false)
 abstract class WorldEditWorldMixin {
     @WrapOperation(method = "getMinY", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMinY()I"))
     private int earthplatform$bottom(ServerLevel level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }
 
     @WrapOperation(method = "getMaxY", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMaxY()I"))
     private int earthplatform$top(ServerLevel level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }

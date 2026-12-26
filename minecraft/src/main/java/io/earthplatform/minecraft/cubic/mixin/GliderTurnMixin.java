@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  */
 @Mixin(AvatarRenderer.class)
 abstract class GliderTurnMixin {
-    @ModifyArg(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
+    @ModifyArg(method = "extractFlightData",
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;acos(D)D"))
     private double earthplatform$inRange(double cosine) {
         return Mth.clamp(cosine, -1.0, 1.0);

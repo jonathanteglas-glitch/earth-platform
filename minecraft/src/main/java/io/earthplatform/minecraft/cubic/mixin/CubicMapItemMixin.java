@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * the mixin is applied (and {@code CubicMapItemMixinTest} counts them in the bytecode): per pixel,
  * two {@code blockToSectionCoord}, one {@code getChunk}, one {@code isEmpty}; per column, one
  * {@code getHeight}, two {@code getBlockState} (the walk down to the surface block, then down through
- * its water) and four {@code getMinBuildHeight} (three on the first walk, one on the water's).
+ * its water) and four {@code getMinY} (three on the first walk, one on the water's).
  */
 @Mixin(MapItem.class)
 abstract class CubicMapItemMixin {
@@ -106,16 +106,16 @@ abstract class CubicMapItemMixin {
 
     /** The carrier ends at Y 0, but the ground and the sea floor go down to the world's bottom, for the columns the cubes own. */
     @WrapOperation(method = "update", require = 3, expect = 3, at = {
-            @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"),
-            @At(value = "INVOKE", ordinal = 1, target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"),
-            @At(value = "INVOKE", ordinal = 2, target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I")})
+            @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/world/level/Level;getMinY()I"),
+            @At(value = "INVOKE", ordinal = 1, target = "Lnet/minecraft/world/level/Level;getMinY()I"),
+            @At(value = "INVOKE", ordinal = 2, target = "Lnet/minecraft/world/level/Level;getMinY()I")})
     private int earthplatform$cubicBottom(Level level, Operation<Integer> original) {
         return CubicMaps.floor(CubicLevel.at(level, earthplatform$columnX, earthplatform$columnZ), original.call(level));
     }
 
     /** The water's own walk stops short of the bottom of a sea of eleven kilometres. */
     @WrapOperation(method = "update", require = 1, expect = 1, at = @At(value = "INVOKE", ordinal = 3,
-            target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$waterBottom(Level level, Operation<Integer> original) {
         return CubicMaps.waterFloor(CubicLevel.at(level, earthplatform$columnX, earthplatform$columnZ), original.call(level), earthplatform$waterTop);
     }

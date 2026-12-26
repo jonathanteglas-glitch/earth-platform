@@ -42,9 +42,9 @@ Headless checks, with `EARTH_BUG_COURIER_JAR` set: `runServer` boots a dedicated
 
 Install the jar into a NeoForge 21.1.256 or newer instance for Minecraft 1.21.1 and create a new Earth world. Use a fresh world after any change to terrain generation, because a world keeps the data choices it was made with. Downloaded Earth data lands in `earthplatform/cache` inside the game folder.
 
-## Fabric 26.2 port (branch: `fabric-26.2`)
+## Fabric 26.2 port (branch: `fabric-26.2-consolidated-migration`)
 
-This branch is a Fabric-only port targeting Minecraft 26.2. It overrides the shared upstream Minecraft version in `fabric/gradle.properties`; the original NeoForge build settings in `minecraft/gradle.properties` are intentionally left unchanged. Use JDK 25 and Gradle 9.8.2 or newer. The Fabric build currently uses Fabric Loader 0.19.4, Fabric API 0.161.2+26.2, Forge Config API Port 26.2.1, Iris 1.11.4 for 26.2 and Sodium 0.9.4 for 26.2.
+This branch is a Fabric-only port targeting Minecraft 26.2. It overrides the shared upstream Minecraft version in `fabric/gradle.properties`; the original NeoForge build settings in `minecraft/gradle.properties` are intentionally left unchanged for the separate 1.21.1 NeoForge build. Use JDK 25 and Gradle 9.8.2 or newer. The current build is Earth Platform 0.1.0-beta.103, with Fabric Loader 0.20.1, Fabric API 0.161.2+26.2, Forge Config API Port 26.2.1, Iris 1.11.4+mc26.2 and Sodium 0.9.2+mc26.2.
 
 From the repository root:
 
@@ -53,21 +53,19 @@ cd fabric
 gradle --no-daemon build
 ```
 
-The Iris and Sodium compile-only artifacts resolve from Modrinth Maven. Forge Config API Port resolves from Curse Maven and remains a required runtime mod; it is not nested inside the Earth Platform jar. GitHub Actions CI is enabled for pushes to this branch. This is a work-in-progress port: a successful build does not replace client/server smoke testing, world-generation checks, and shader testing.
+The Iris and Sodium compile-only/runtime test artifacts resolve from Modrinth Maven. Forge Config API Port resolves from its configured Maven repository and remains a required runtime mod; it is not nested inside the Earth Platform jar. GitHub Actions CI is enabled for pushes to this branch. CI compiles the complete Fabric/shared source set, validates the 26.2 resources and selected bytecode layouts, boots a fresh Earth world on a dedicated server, and smoke-tests client startup. These checks do not replace in-game testing of every feature, shader pack, or optional-mod integration.
 
 ## Fabric
 
-`fabric/` builds `fabric/build/libs/earthplatform-fabric-<version>.jar` with Fabric Loom. It compiles `minecraft/src/main` and `geography/` as they are, with the Fabric glue in `fabric/src/main/java`, and takes its version from `minecraft/gradle.properties`. It needs Gradle 9.5 or newer (CI uses 9.8.2) and the Fabric builds of Iris and Sodium, checked by SHA-256 like the NeoForge ones:
+### Historical Fabric 1.21.1 release inputs
+
+The table below is retained only for reproducing older published Fabric 1.21.1 builds. It is not used by the current Fabric 26.2 branch above.
 
 | Environment variable | File | SHA-256 |
 | --- | --- | --- |
-| `EARTH_INSTALLED_FABRIC_IRIS_JAR` | [iris-fabric-1.8.14-beta.1+mc1.21.1.jar](https://cdn.modrinth.com/data/YL57xq9U/versions/bAo1Qhte/iris-fabric-1.8.14-beta.1%2Bmc1.21.1.jar) | `0ceb694040b4628bf3fa02286cfe5f0db833195669ab07f8caa4001359763eff` |
+| `EARTH_INSTALLED_FABRIC_IRIS_JAR` | [iris-fabric-1.8.14-beta.1+mc1.21.1.jar](https://cdn.modrinth.com/data/YL57xq9U/versions/bAo1Qhte/iris-fabric-1.8.14-beta.1%2B1.21.1.jar) | `0ceb694040b4628bf3fa02286cfe5f0db833195669ab07f8caa4001359763eff` |
 | `EARTH_INSTALLED_FABRIC_SODIUM_JAR` | [sodium-fabric-0.8.13+mc1.21.1.jar](https://cdn.modrinth.com/data/AANobbMI/versions/SMxNOGZ6/sodium-fabric-0.8.13%2Bmc1.21.1.jar) | `3d43c14985a4deb19c654aad3393b454cf57e1ebcbba86c4ae6a98dfc60eca2d` |
 | `EARTH_BUG_COURIER_FABRIC_JAR` | [bugcourier-fabric-1.21.1-0.1.0.jar](https://github.com/pirut/mc-mods/releases/download/bug-courier-v0.1.0/bugcourier-fabric-1.21.1-0.1.0.jar) | `d082b37978957872c2ef681660c6ce069f4964a31d8e8d444c5f548c484e85ab` |
-
-```sh
-cd fabric && gradle --no-daemon build
-```
 
 Shared code reaches the loader only through `io.earthplatform.minecraft.platform` (`Loader`, `Platform`, `ClientPlatform`, `Payloads`), which each loader fills in through `META-INF/services`. The NeoForge side lives in `minecraft/src/neoforge` (event subscribers, payload registration, NeoForge-only mixins in `earthplatform.neoforge.mixins.json`); the Fabric side in `fabric/src/main` (Fabric API callbacks and the mixins Fabric needs for hooks NeoForge provides as events, in `earthplatform.fabric.mixins.json`). Config files use NeoForge's config classes on both, through [Forge Config API Port](https://github.com/Fuzss/forgeconfigapiport), which the Fabric jar requires as a separate mod (it is not nested; Modrinth and CurseForge list it as a dependency so launchers install it). Compatibility mixins for other mods (`mixin/compat`) are NeoForge-only for now, except those named in `OptionalMixins.ON_FABRIC` (CC: Tweaked's), whose targets are named the same in both builds of that mod. Shared mixins that target a lambda list both its NeoForge name and its Fabric intermediary name, and build against the oldest Fabric Loader the jar accepts (newer Mixin versions write annotations older loaders can't read).
 

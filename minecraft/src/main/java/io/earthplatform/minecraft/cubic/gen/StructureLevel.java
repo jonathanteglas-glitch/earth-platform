@@ -308,6 +308,7 @@ final class StructureLevel implements WorldGenLevel {
     }
     @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
 
+    @SuppressWarnings("deprecation") // BlockEntity has no replacement for synchronizing its cached block state in 26.2.
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int recursionLeft) {
         BlockPos r = real(pos);
         if (!inPlacementBounds(r.getY())) return false;
@@ -515,6 +516,7 @@ final class StructureLevel implements WorldGenLevel {
             return StructureLevel.this.getNoiseBiome((x0 >> 2) + qx, (y0 >> 2) + qy, (z0 >> 2) + qz);
         }
     }
+    @SuppressWarnings("deprecation") // Required LevelReader compatibility hook for this synthetic, always-present chunk view.
     @Override public boolean hasChunk(int x, int z) { return true; }
     @Override public BiomeManager getBiomeManager() { return biomes; }
     @Override public Holder<Biome> getUncachedNoiseBiome(int qx, int qy, int qz) { return terrain.biome(qx << 2, (qy << 2) + shift, qz << 2); }

@@ -85,7 +85,117 @@ dependencies {
 
     // Compile-only integration points for the current 26.2 Fabric rendering stack.
     compileOnly "maven.modrinth:YL57xq9U:gxZWWnKH" // Iris 1.11.4+26.2-fabric
-    compileOnly "maven.modrinth:AANobbMI:ptevCkYt" // Sodium 0.9.4 for 26.2
+    compileOnly "maven.modrinth:AANobbMI:xJZxADzI" // Sodium 0.9.2 for 26.2
+
+    // Exercise the real optional rendering mods in the CI client smoke test; these stay outside the published jar.
+    runtimeOnly "maven.modrinth:YL57xq9U:gxZWWnKH"
+    runtimeOnly "maven.modrinth:AANobbMI:xJZxADzI"
+}
+
+
+/**
+ * Dump the actual Loom-mapped 26.2 bytecode for the hanging-item placement methods.
+ * This is a diagnostic guard against guessing at owners and invocation descriptors.
+ */
+tasks.register('verifyItemFramePlacementTarget') {
+    doLast {
+        def classpath = sourceSets.main.compileClasspath.asPath
+        def javap = new File(System.getProperty('java.home'), 'bin/javap')
+        ['net.minecraft.world.level.chunk.PalettedContainer', 'net.minecraft.world.level.chunk.PalettedContainer$Data', 'net.minecraft.world.level.chunk.Configuration', 'net.minecraft.server.level.Ticket', 'net.minecraft.server.level.TicketType', 'net.minecraft.server.level.DistanceManager', 'net.minecraft.world.level.TicketStorage', 'net.minecraft.client.renderer.entity.player.AvatarRenderer', 'net.minecraft.client.Camera', 'net.minecraft.client.gui.components.DebugScreenOverlay', 'net.minecraft.world.item.ItemFrameItem', 'net.minecraft.world.entity.vehicle.boat.Boat', 'net.minecraft.world.entity.vehicle.boat.AbstractBoat', 'net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect', 'net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature', 'net.minecraft.world.level.biome.Biome', 'net.minecraft.server.network.ServerGamePacketListenerImpl'].each { className ->
+            def process = new ProcessBuilder(
+                    javap.absolutePath, '-classpath', classpath, '-p', '-c', '-s', className)
+                    .redirectErrorStream(true)
+                    .start()
+            def output = process.inputStream.getText('UTF-8')
+            print "\\n===== Minecraft 26.2 bytecode: ${className} =====\\n"
+            print output
+            int status = process.waitFor()
+            if (status != 0) throw new GradleException("javap failed for ${className} (exit ${status})")
+            if (className.endsWith('.DistanceManager')) {
+                if (!output.contains('private final net.minecraft.world.level.TicketStorage ticketStorage;')
+                        || output.contains('private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.objects.ObjectSet<net.minecraft.server.level.ServerPlayer>> tickets;')) {
+                    throw new GradleException('Minecraft 26.2 DistanceManager ticket storage layout changed; update DistanceManagerAccess.')
+                }
+                println 'Verified: Minecraft 26.2 stores active tickets through TicketStorage.'
+            }
+            if (className.endsWith('.TicketStorage')) {
+                if (!output.contains('private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<java.util.List<net.minecraft.server.level.Ticket>> tickets;')
+                        || !output.contains('public java.util.List<net.minecraft.server.level.Ticket> getTickets(long);')) {
+                    throw new GradleException('Minecraft 26.2 TicketStorage layout changed; update DistanceManagerAccess and ChunkTickets.')
+                }
+                println 'Verified: Minecraft 26.2 TicketStorage exposes per-chunk ticket lists.'
+            }
+            if (className.endsWith('.Ticket')) {
+                if (!output.contains('private final net.minecraft.server.level.TicketType type;')
+                        || !output.contains('private final int ticketLevel;')
+                        || output.contains(' key;')) {
+                    throw new GradleException('Minecraft 26.2 Ticket layout changed; update the ticket payload fallback in ChunkTickets.')
+                }
+                println 'Verified: Minecraft 26.2 Ticket has no per-ticket payload field.'
+            }
+            if (className.endsWith('.PalettedContainer')) {
+                if (!output.contains('private final net.minecraft.world.level.chunk.Strategy<T> strategy;')
+                        || output.contains('private final net.minecraft.core.IdMap<T> registry;')
+                        || !output.contains('private net.minecraft.world.level.chunk.PalettedContainer(net.minecraft.world.level.chunk.Strategy<T>, net.minecraft.world.level.chunk.Configuration, net.minecraft.util.BitStorage, net.minecraft.world.level.chunk.Palette<T>);')) {
+                    throw new GradleException('Minecraft 26.2 PalettedContainer layout changed; update PalettedContainerDeepCopy against the actual bytecode.')
+                }
+                println 'Verified: Minecraft 26.2 PalettedContainer uses strategy + Data and the four-argument configuration/storage/palette constructor.'
+            }
+            if (className.endsWith('.Configuration')) {
+                if (!output.contains('createPalette(') || !output.contains('java.util.List')) {
+                    throw new GradleException('Minecraft 26.2 Configuration#createPalette(Strategy, List) changed; update PalettedContainerDeepCopy.')
+                }
+                println 'Verified: Minecraft 26.2 Configuration exposes createPalette.'
+            }
+            if (className.endsWith('ItemFrameItem')) {
+                def expectedCall = 'Method net/minecraft/world/level/Level.isInsideBuildHeight:(Lnet/minecraft/core/BlockPos;)Z'
+                if (!output.contains(expectedCall)) {
+                    throw new GradleException('Minecraft 26.2 ItemFrameItem.mayPlace no longer calls Level.isInsideBuildHeight(BlockPos); update CubicItemFrameMixin against the new bytecode.')
+                }
+                println 'Verified: ItemFrameItem.mayPlace invokes Level.isInsideBuildHeight(BlockPos).'
+            }
+            if (className.endsWith('.Boat')) {
+                if (!output.contains('extends net.minecraft.world.entity.vehicle.boat.AbstractBoat')) {
+                    throw new GradleException('Minecraft 26.2 Boat no longer extends AbstractBoat; update CubicBoatMixin against the new class hierarchy.')
+                }
+                println 'Verified: Boat extends AbstractBoat.'
+            }
+            if (className.endsWith('.AbstractBoat')) {
+                if (!output.contains('private float deltaRotation;') || !output.contains('floatBoat();')) {
+                    throw new GradleException('Minecraft 26.2 AbstractBoat no longer owns deltaRotation and floatBoat(); update CubicBoatMixin against the new bytecode.')
+                }
+                println 'Verified: AbstractBoat owns deltaRotation and floatBoat().'
+            }
+            if (className.endsWith('.TeleportRandomlyConsumeEffect')) {
+                if (!output.contains(' apply(')) {
+                    throw new GradleException('Minecraft 26.2 TeleportRandomlyConsumeEffect no longer exposes apply(); update CubicChorusFruitMixin against the new bytecode.')
+                }
+                println 'Verified: TeleportRandomlyConsumeEffect exposes apply().'
+            }
+            if (className.endsWith('.AbstractHugeMushroomFeature')) {
+                if (!output.contains('isValidPosition(')
+                        || !output.contains('InterfaceMethod net/minecraft/world/level/WorldGenLevel.getMinY:()I')
+                        || !output.contains('InterfaceMethod net/minecraft/world/level/WorldGenLevel.getMaxY:()I')) {
+                    throw new GradleException('Minecraft 26.2 AbstractHugeMushroomFeature no longer calls WorldGenLevel#getMinY/getMaxY in isValidPosition(); update CubicMushroomGrowthMixin against the new bytecode.')
+                }
+                println 'Verified: mushroom isValidPosition uses WorldGenLevel#getMinY and getMaxY.'
+            }
+            if (className.endsWith('.Biome')) {
+                if (!output.contains('shouldSnow(')
+                        || !output.contains('getPrecipitationAt:(Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/biome/Biome$Precipitation;')) {
+                    throw new GradleException('Minecraft 26.2 Biome#shouldSnow no longer calls Biome#getPrecipitationAt(BlockPos, int); update CubicFreezeMixin against the new bytecode.')
+                }
+                println 'Verified: Biome.shouldSnow uses getPrecipitationAt(BlockPos, int).'
+            }
+            if (className.endsWith('.ServerGamePacketListenerImpl')) {
+                if (!output.contains('handlePlayerAction(') || !output.contains('handleUseItemOn(')
+                        || !output.contains('Method net/minecraft/server/level/ServerLevel.getMaxY:()I')) {
+                    throw new GradleException('Minecraft 26.2 player action handlers no longer call ServerLevel#getMaxY; update CubicBuildHeightMixin against the new bytecode.')
+                }
+                println 'Verified: player action handlers query ServerLevel#getMaxY.'
+            }
+        }
+    }
 }
 
 processResources {
@@ -154,4 +264,6 @@ tasks.named('jar', Jar) {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
+    // Keep 26.2 API migrations visible in CI; Gradle's default note hides which deprecated symbols remain.
+    options.compilerArgs += ['-Xlint:deprecation', '-Xlint:removal']
 }

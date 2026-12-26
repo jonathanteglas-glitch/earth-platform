@@ -108,6 +108,7 @@ final class TreeLevel implements WorldGenLevel {
     // Chunks, biomes, light ----------------------------------------------------------------------
 
     @Nullable @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean required) { return null; }
+    @SuppressWarnings("deprecation") // Required LevelReader compatibility hook for the synthetic tree-generation view.
     @Override public boolean hasChunk(int x, int z) { return true; }
     @Override public BiomeManager getBiomeManager() { return biomes; }
     @Override public Holder<Biome> getUncachedNoiseBiome(int qx, int qy, int qz) { return biome; }

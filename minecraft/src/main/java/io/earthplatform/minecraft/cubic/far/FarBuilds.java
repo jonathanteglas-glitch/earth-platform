@@ -31,6 +31,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
 
@@ -113,7 +115,7 @@ public final class FarBuilds {
 
     /** Whether a block counts as part of a build from afar. */
     static boolean built(BlockState state) {
-        return !state.isAir() && !(state.getBlock() instanceof LiquidBlock) && !(state.getBlock() instanceof LeavesBlock) && state.blocksMotion();
+        return !state.isAir() && !(state.getBlock() instanceof LiquidBlock) && !(state.getBlock() instanceof LeavesBlock) && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
     }
 
     // The index ----------------------------------------------------------------------------------
@@ -244,7 +246,7 @@ public final class FarBuilds {
                 if (tops.length != 256 || block < 0 || block >= palette.size() || key.isEmpty()) return;
                 BlockState state = palette.get(block);
                 // A block from a mod since removed reads as air; stone stands in for it from afar.
-                cubes.put(key.get(), new Summary(tops, cube.getIntOr("lo", 0), state.isAir() ? Blocks.STONE.defaultBlockState() : state));
+                cubes.put(key.get().longValue(), new Summary(tops, cube.getIntOr("lo", 0), state.isAir() ? Blocks.STONE.defaultBlockState() : state));
             });
         }
 

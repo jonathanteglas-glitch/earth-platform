@@ -51,7 +51,7 @@ public final class EarthCompassHud {
         if (player == null || JetHud.showing()) return;
         Component line = line(player);
         if (line == null) return;
-        GuiOverlayAccess overlay = (GuiOverlayAccess) minecraft.gui;
+        GuiOverlayAccess overlay = (GuiOverlayAccess) minecraft.gui.hud;
         // A message from someone else, such as the server, keeps the action bar until its time is up.
         if (overlay.earthplatform$overlayTime() > 0 && overlay.earthplatform$overlay() != shown) return;
         minecraft.gui.hud.setOverlayMessage(line, false);

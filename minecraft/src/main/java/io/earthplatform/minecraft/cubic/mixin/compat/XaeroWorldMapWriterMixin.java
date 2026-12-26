@@ -25,14 +25,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "xaero.map.MapWriter", remap = false)
 abstract class XaeroWorldMapWriterMixin {
     @WrapOperation(method = "writeChunk", require = 0,
-            at = @At(value = "INVOKE", remap = true, target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", remap = true, target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$bottom(Level level, Operation<Integer> original) {
         ClientCubeWorld cubes = CubicMaps.cubes(level);
         return cubes != null ? CubicMaps.bottom(cubes) : original.call(level);
     }
 
     @WrapOperation(method = "writeChunk", require = 0,
-            at = @At(value = "INVOKE", remap = true, target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", remap = true, target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private int earthplatform$top(Level level, Operation<Integer> original) {
         return CubicMaps.cubes(level) != null ? CubicMaps.top() : original.call(level);
     }

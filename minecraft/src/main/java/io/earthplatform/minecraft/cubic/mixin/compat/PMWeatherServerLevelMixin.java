@@ -17,13 +17,13 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = ServerLevel.class, priority = 1500, remap = false)
 abstract class PMWeatherServerLevelMixin {
     @WrapOperation(method = {"shouldFreeze", "shouldSnow", "shouldIce", "shouldSleet"}, require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMinY()I"))
     private int earthplatform$cubicMinY(ServerLevel level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MIN_Y : original.call(level);
     }
 
     @WrapOperation(method = {"shouldFreeze", "shouldSnow", "shouldIce", "shouldSleet"}, require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getMaxY()I"))
     private int earthplatform$cubicMaxY(ServerLevel level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }

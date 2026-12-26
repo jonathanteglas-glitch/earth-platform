@@ -30,7 +30,7 @@ abstract class CreateSkySurfaceMapMixin {
     }
 
     @ModifyExpressionValue(method = "scan", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/ClientLevel;getMinBuildHeight()I"), require = 0)
+            target = "Lnet/minecraft/client/multiplayer/ClientLevel;getMinY()I"), require = 0)
     private int earthplatform$surfaceFloor(int vanilla, @Local(argsOnly = true) ClientLevel level,
                                           @Local(argsOnly = true, ordinal = 0) int chunkX,
                                           @Local(argsOnly = true, ordinal = 1) int chunkZ) {

@@ -1,11 +1,10 @@
 package io.earthplatform.minecraft.cubic.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import io.earthplatform.minecraft.cubic.CubicDestroyProgressAccess;
 import java.util.SortedSet;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
 import org.spongepowered.asm.mixin.Final;
@@ -18,14 +17,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Block cracks are keyed by BlockPos.asLong, whose 12-bit Y wraps above Y 2047, so the overlay
- * landed thousands of blocks away. Remember the real position for each key and draw it there.
- * Remembered at TAIL: each new stage first removes the old entry (which forgets the key) and
- * then adds it back, so a HEAD record was dropped after the first stage.
+ * lands thousands of blocks away. 26.2 keeps the active destruction-progress map on ClientLevel;
+ * remember the real positions there for LevelExtractor's later block-destroy extraction pass.
  */
-@Mixin(LevelRenderer.class)
-abstract class CubicDestroyProgressMixin {
+@Mixin(ClientLevel.class)
+abstract class CubicDestroyProgressMixin implements CubicDestroyProgressAccess {
     @Shadow @Final private Long2ObjectMap<SortedSet<BlockDestructionProgress>> destructionProgress;
-    @Unique private final Long2ObjectOpenHashMap<BlockPos> earthplatform$crackPositions = new Long2ObjectOpenHashMap<>();
+
+    @Unique
+    private final Long2ObjectMap<BlockPos> earthplatform$crackPositions = new Long2ObjectOpenHashMap<>();
 
     @Inject(method = "destroyBlockProgress", at = @At("TAIL"))
     private void earthplatform$remember(int breakerId, BlockPos pos, int progress, CallbackInfo info) {
@@ -38,9 +38,9 @@ abstract class CubicDestroyProgressMixin {
         if (!destructionProgress.containsKey(key)) earthplatform$crackPositions.remove(key);
     }
 
-    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;of(J)Lnet/minecraft/core/BlockPos;"))
-    private BlockPos earthplatform$realPosition(long key, Operation<BlockPos> original) {
-        BlockPos pos = earthplatform$crackPositions.get(key);
-        return pos != null ? pos : original.call(key);
+    @Override
+    @Unique
+    public BlockPos earthplatform$realPosition(long key) {
+        return earthplatform$crackPositions.get(key);
     }
 }

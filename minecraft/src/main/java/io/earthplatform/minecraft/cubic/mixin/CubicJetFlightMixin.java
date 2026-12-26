@@ -3,6 +3,7 @@ package io.earthplatform.minecraft.cubic.mixin;
 import io.earthplatform.minecraft.cubic.jet.GliderTrack;
 import io.earthplatform.minecraft.cubic.jet.JetStream;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
@@ -31,7 +32,7 @@ abstract class CubicJetFlightMixin {
             if (damage > 0.0F) {
                 earthplatform$track.reset();
                 self.playSound(damage > 4.0F ? SoundEvents.GENERIC_BIG_FALL : SoundEvents.GENERIC_SMALL_FALL, 1.0F, 1.0F);
-                self.hurt(self.damageSources().flyIntoWall(), damage);
+                self.hurtServer((ServerLevel) self.level(), self.damageSources().flyIntoWall(), damage);
             }
         }
         self.calculateEntityAnimation(false);

@@ -6,6 +6,7 @@ import io.earthplatform.minecraft.cubic.ServerCubeWorld;
 import io.earthplatform.minecraft.platform.Platform;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -77,7 +78,7 @@ public final class PortalReturn {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                 for (int dy = 1; dy >= -1; dy--) {
                     BlockPos feet = portal.offset(dx, dy, dz);
-                    if (earth.getBlockState(feet.below()).isSolid() && earth.getBlockState(feet).getCollisionShape(earth, feet).isEmpty()
+                    if (earth.getBlockState(feet.below()).isFaceSturdy(earth, feet.below(), Direction.UP) && earth.getBlockState(feet).getCollisionShape(earth, feet).isEmpty()
                             && earth.getBlockState(feet.above()).getCollisionShape(earth, feet.above()).isEmpty()
                             && !earth.getBlockState(feet).is(earth.getBlockState(portal).getBlock())) {
                         return feet;

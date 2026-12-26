@@ -17,10 +17,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "dev.simulated_team.simulated.util.SimLevelUtil", remap = false)
 abstract class SimulatedLoadedMixin {
+    private static boolean earthplatform$chunksLoaded(Level level, BlockPos center, int range) {
+        int minX = Math.floorDiv(center.getX() - range, 16);
+        int maxX = Math.floorDiv(center.getX() + range, 16);
+        int minZ = Math.floorDiv(center.getZ() - range, 16);
+        int maxZ = Math.floorDiv(center.getZ() + range, 16);
+        for (int z = minZ; z <= maxZ; z++) for (int x = minX; x <= maxX; x++)
+            if (level.getChunkForCollisions(x, z) == null) return false;
+        return true;
+    }
+
     @Inject(method = "isAreaActuallyLoaded", at = @At("HEAD"), cancellable = true, require = 0)
     private static void earthplatform$cubesLoaded(Level level, BlockPos center, int range, CallbackInfoReturnable<Boolean> result) {
         if (SableCompat.cubes(level, center.getX(), center.getZ()) == null) return;
-        result.setReturnValue(level.hasChunksAt(center.getX() - range, center.getY() - range, center.getZ() - range,
-                center.getX() + range, center.getY() + range, center.getZ() + range));
+        result.setReturnValue(earthplatform$chunksLoaded(level, center, range));
     }
 }

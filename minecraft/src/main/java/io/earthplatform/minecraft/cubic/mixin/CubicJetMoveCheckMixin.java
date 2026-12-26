@@ -16,7 +16,9 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class CubicJetMoveCheckMixin {
     @Shadow public ServerPlayer player;
 
-    @WrapOperation(method = "handleMovePlayer", at = @At(value = "INVOKE",
+    // In 26.2 the gamerule read moved into shouldCheckPlayerMovement(boolean), which
+    // is called by handleMovePlayer. Wrap the actual read rather than the caller.
+    @WrapOperation(method = "shouldCheckPlayerMovement(Z)Z", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/gamerules/GameRules;get(Lnet/minecraft/world/level/gamerules/GameRule;)Ljava/lang/Object;"))
     private Object earthplatform$jetSpeed(GameRules rules, GameRule<?> key, Operation<Object> original) {
         if (key == GameRules.ELYTRA_MOVEMENT_CHECK && player.isFallFlying() && JetStream.inCubic(player)) return Boolean.TRUE;

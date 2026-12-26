@@ -80,7 +80,7 @@ abstract class PMWeatherGameBusMixin {
     }
 
     @WrapOperation(method = "onLevelTick", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I", ordinal = 0))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I", ordinal = 0))
     private static int earthplatform$spawnSurfaceHeight(Level level, Operation<Integer> original,
                                                         @Share("player") LocalRef<ServerPlayer> shared) {
         if (CubicLevel.of(level) == null) return original.call(level);
@@ -91,7 +91,7 @@ abstract class PMWeatherGameBusMixin {
     }
 
     @WrapOperation(method = "onLevelTick", require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I", ordinal = 1))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I", ordinal = 1))
     private static int earthplatform$steeringWindHeight(Level level, Operation<Integer> original) {
         return CubicLevel.of(level) != null ? CubeWorld.MAX_Y + 1 : original.call(level);
     }

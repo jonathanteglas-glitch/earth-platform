@@ -979,7 +979,7 @@ public final class CubeRenderer {
                 ? RenderSystem.outputColorTextureOverride : target.getColorTextureView();
         GpuTextureView depth = RenderSystem.outputDepthTextureOverride != null
                 ? RenderSystem.outputDepthTextureOverride : target.getDepthTextureView();
-        var atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
+        var atlas = minecraft.getTextureManager().getTexture(net.minecraft.data.AtlasIds.BLOCKS);
 
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 () -> "Earth Platform cube layer " + sectionLayer.label(),

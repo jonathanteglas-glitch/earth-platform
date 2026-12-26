@@ -2,6 +2,7 @@ package io.earthplatform.minecraft.cubic;
 
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 
 /**
@@ -18,8 +19,8 @@ public final class CubicWeather {
 
     private CubicWeather() {}
 
-    public static Biome.Precipitation precipitation(Level level, Biome biome, Biome.Precipitation vanilla) {
-        return vanilla == Biome.Precipitation.SNOW && level != null && CubicLevel.of(level) != null
+    public static Biome.Precipitation precipitation(LevelReader level, Biome biome, Biome.Precipitation vanilla) {
+        return vanilla == Biome.Precipitation.SNOW && level instanceof Level live && CubicLevel.of(live) != null
                 && biome.getBaseTemperature() >= SNOW_BELOW ? Biome.Precipitation.RAIN : vanilla;
     }
 

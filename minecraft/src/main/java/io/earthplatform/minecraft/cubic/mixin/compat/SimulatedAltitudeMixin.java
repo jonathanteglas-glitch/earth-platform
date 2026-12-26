@@ -21,13 +21,13 @@ import org.spongepowered.asm.mixin.injection.At;
 }, remap = false)
 abstract class SimulatedAltitudeMixin {
     @WrapOperation(method = {"toWorldHeight", "toNormalHeight", "renderInContraption"}, require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMinY()I"))
     private int earthplatform$sensorBottom(Level level, Operation<Integer> original) {
         return Cubic.isCubic(level.dimension()) ? SableCompat.SENSOR_MIN_Y : original.call(level);
     }
 
     @WrapOperation(method = {"toWorldHeight", "toNormalHeight", "renderInContraption"}, require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxBuildHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getMaxY()I"))
     private int earthplatform$sensorTop(Level level, Operation<Integer> original) {
         return Cubic.isCubic(level.dimension()) ? SableCompat.SENSOR_MAX_Y : original.call(level);
     }

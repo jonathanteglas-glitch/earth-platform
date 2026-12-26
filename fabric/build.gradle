@@ -112,7 +112,12 @@ tasks.register('verifyItemFramePlacementTarget') {
             int status = process.waitFor()
             if (status != 0) throw new GradleException("javap failed for ${className} (exit ${status})")
             if (className.endsWith('.Ticket')) {
-                println 'Minecraft 26.2 Ticket fields and methods inspected.'
+                if (!output.contains('private final net.minecraft.server.level.TicketType type;')
+                        || !output.contains('private final int ticketLevel;')
+                        || output.contains(' key;')) {
+                    throw new GradleException('Minecraft 26.2 Ticket layout changed; update the ticket payload fallback in ChunkTickets.')
+                }
+                println 'Verified: Minecraft 26.2 Ticket has no per-ticket payload field.'
             }
             if (className.endsWith('.PalettedContainer')) {
                 if (!output.contains('private final net.minecraft.world.level.chunk.Strategy<T> strategy;')

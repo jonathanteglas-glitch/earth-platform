@@ -59,19 +59,13 @@ The Iris and Sodium compile-only/runtime test artifacts resolve from Modrinth Ma
 
 ### Historical Fabric 1.21.1 release inputs
 
-The table below documents the older published Fabric 1.21.1 release inputs only; it is not the build recipe for the current `fabric/` project. The current `fabric/` project targets 26.2 as described above and takes its mod version and Minecraft version from `fabric/gradle.properties`. Its Iris and Sodium artifacts are declared directly in `fabric/build.gradle` and supplied by Modrinth Maven; the Bug Courier Fabric 1.21.1 jar used by CI is compile-only and is not bundled or required at runtime.
+The table below is retained only for reproducing older published Fabric 1.21.1 builds. It is not used by the current Fabric 26.2 branch above.
 
 | Environment variable | File | SHA-256 |
 | --- | --- | --- |
-| `EARTH_INSTALLED_FABRIC_IRIS_JAR` | [iris-fabric-1.8.14-beta.1+mc1.21.1.jar](https://cdn.modrinth.com/data/YL57xq9U/versions/bAo1Qhte/iris-fabric-1.8.14-beta.1%2Bmc1.21.1.jar) | `0ceb694040b4628bf3fa02286cfe5f0db833195669ab07f8caa4001359763eff` |
+| `EARTH_INSTALLED_FABRIC_IRIS_JAR` | [iris-fabric-1.8.14-beta.1+mc1.21.1.jar](https://cdn.modrinth.com/data/YL57xq9U/versions/bAo1Qhte/iris-fabric-1.8.14-beta.1%2B1.21.1.jar) | `0ceb694040b4628bf3fa02286cfe5f0db833195669ab07f8caa4001359763eff` |
 | `EARTH_INSTALLED_FABRIC_SODIUM_JAR` | [sodium-fabric-0.8.13+mc1.21.1.jar](https://cdn.modrinth.com/data/AANobbMI/versions/SMxNOGZ6/sodium-fabric-0.8.13%2Bmc1.21.1.jar) | `3d43c14985a4deb19c654aad3393b454cf57e1ebcbba86c4ae6a98dfc60eca2d` |
 | `EARTH_BUG_COURIER_FABRIC_JAR` | [bugcourier-fabric-1.21.1-0.1.0.jar](https://github.com/pirut/mc-mods/releases/download/bug-courier-v0.1.0/bugcourier-fabric-1.21.1-0.1.0.jar) | `d082b37978957872c2ef681660c6ce069f4964a31d8e8d444c5f548c484e85ab` |
-
-```sh
-cd fabric && gradle --no-daemon build
-```
-
-The command above belongs to the historical 1.21.1 Fabric release layout and may not reproduce the current branch. For the current 26.2 build, use the branch instructions above.
 
 Shared code reaches the loader only through `io.earthplatform.minecraft.platform` (`Loader`, `Platform`, `ClientPlatform`, `Payloads`), which each loader fills in through `META-INF/services`. The NeoForge side lives in `minecraft/src/neoforge` (event subscribers, payload registration, NeoForge-only mixins in `earthplatform.neoforge.mixins.json`); the Fabric side in `fabric/src/main` (Fabric API callbacks and the mixins Fabric needs for hooks NeoForge provides as events, in `earthplatform.fabric.mixins.json`). Config files use NeoForge's config classes on both, through [Forge Config API Port](https://github.com/Fuzss/forgeconfigapiport), which the Fabric jar requires as a separate mod (it is not nested; Modrinth and CurseForge list it as a dependency so launchers install it). Compatibility mixins for other mods (`mixin/compat`) are NeoForge-only for now, except those named in `OptionalMixins.ON_FABRIC` (CC: Tweaked's), whose targets are named the same in both builds of that mod. Shared mixins that target a lambda list both its NeoForge name and its Fabric intermediary name, and build against the oldest Fabric Loader the jar accepts (newer Mixin versions write annotations older loaders can't read).
 

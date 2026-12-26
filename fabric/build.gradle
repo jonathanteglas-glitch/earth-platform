@@ -111,6 +111,20 @@ tasks.register('verifyItemFramePlacementTarget') {
             print output
             int status = process.waitFor()
             if (status != 0) throw new GradleException("javap failed for ${className} (exit ${status})")
+            if (className.endsWith('.DistanceManager')) {
+                if (!output.contains('private final net.minecraft.world.level.TicketStorage ticketStorage;')
+                        || output.contains('private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.objects.ObjectSet<net.minecraft.server.level.ServerPlayer>> tickets;')) {
+                    throw new GradleException('Minecraft 26.2 DistanceManager ticket storage layout changed; update DistanceManagerAccess.')
+                }
+                println 'Verified: Minecraft 26.2 stores active tickets through TicketStorage.'
+            }
+            if (className.endsWith('.TicketStorage')) {
+                if (!output.contains('private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<java.util.List<net.minecraft.server.level.Ticket>> tickets;')
+                        || !output.contains('public java.util.List<net.minecraft.server.level.Ticket> getTickets(long);')) {
+                    throw new GradleException('Minecraft 26.2 TicketStorage layout changed; update DistanceManagerAccess and ChunkTickets.')
+                }
+                println 'Verified: Minecraft 26.2 TicketStorage exposes per-chunk ticket lists.'
+            }
             if (className.endsWith('.Ticket')) {
                 if (!output.contains('private final net.minecraft.server.level.TicketType type;')
                         || !output.contains('private final int ticketLevel;')

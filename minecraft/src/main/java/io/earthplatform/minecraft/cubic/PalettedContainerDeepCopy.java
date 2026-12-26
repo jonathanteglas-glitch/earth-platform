@@ -136,14 +136,14 @@ public final class PalettedContainerDeepCopy {
                 MethodHandle fiveArgCtor = legacyCtor == null ? null
                         : lookup.unreflectConstructor(legacyCtor)
                                 .asType(MethodType.methodType(PalettedContainer.class,
-                                        IdMap.class, strategyField.getType(), Object.class, BitStorage.class, List.class));
+                                        Object.class, Object.class, Object.class, BitStorage.class, List.class));
                 MethodHandle fourArgCtor = null, paletteFactory = null;
                 if (currentCtor != null) {
                     Method factory = configField.getType().getMethod(
                             "createPalette", strategyField.getType(), List.class);
                     fourArgCtor = lookup.unreflectConstructor(currentCtor)
                             .asType(MethodType.methodType(PalettedContainer.class,
-                                    strategyField.getType(), Object.class, BitStorage.class, Palette.class));
+                                    Object.class, Object.class, BitStorage.class, Palette.class));
                     paletteFactory = lookup.unreflect(factory)
                             .asType(MethodType.methodType(Palette.class, Object.class, Object.class, List.class));
                 }
